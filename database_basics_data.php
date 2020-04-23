@@ -1,4 +1,5 @@
 <?php
+
 $internetCountryCodes = array(
 							'A1' => 'Anonymous Proxy', 'A2' => 'Satellite Provider', 'O1' => 'Other Country', 'AD' => 'Andorra',
 							'AE' => 'United Arab Emirates', 'AF' => 'Afghanistan', 'AG' => 'Antigua and Barbuda', 'AI' => 'Anguilla',
@@ -153,7 +154,7 @@ $contriesLatLng = array(
 						'ZA' => array('-29.0000', '24.0000'), 'ZM' => array('-15.0000', '30.0000'), 'ZR' => array('-4.038333', '21.758664'),
 						'ZW' => array('-20.0000', '30.0000')
 						);
-						
+				
 $searchEngines = array(
 					array('srh_name' => 'Google', 'srh_icon' => 'google.png', 'srh_query_parameter' => 'q', 'srh_identifier' => 'google',
 						'crawlers' => array(

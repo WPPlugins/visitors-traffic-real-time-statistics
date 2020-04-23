@@ -2,7 +2,7 @@
 html {height: 100%}
 body {height: 100%; margin:0; padding:0; overflow-x:hidden; font: 10px verdana;}
 
-.ahc_main_container{
+.ahcfree_main_container{
 	direction: rtl; /* ## */
 	padding: 60px 20px;
 }

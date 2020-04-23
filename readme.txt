@@ -1,9 +1,9 @@
-=== Visitors Traffic Real Time Statistics ===
-Contributors: wp-buy
-Tags: online, visitors online plugin,visitors online, count visitor, google analytics, analytics, GeoIP, Geo locations, analytics dashboard, visits, statistics, stats, visitors, chart, browser, blog, today, yesterday, week, month, wp Statistics, year, post, page, sidebar, summary, feedburner, hits, pagerank, google, histats, alexa, live visit, counter, diagram, graph, traffic
+=== Visitor Traffic Real Time Statistics ===
+Contributors: wp-buy, osamaesh
+Tags: visitor, traffic, online, visitors online plugin,visitors online, count visitor, google analytics, analytics, GeoIP, Geo locations, analytics dashboard, visits, statistics, stats, visitors, chart, browser, blog, today, yesterday, week, month, wp Statistics, year, post, page, sidebar, summary, feedburner, hits, pagerank, google, histats, alexa, live visit, counter, diagram, graph
 Requires at least: 3.0.1
-Tested up to: 4.9.8
-Stable tag: trunk
+Tested up to: 5.3.2
+Stable tag: 1.17
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -11,13 +11,13 @@ Best statistics plugin for WordPress to display your site statistics & traffic. 
 
 == Description ==
 
-Visitors Traffic Real Time Statistics is a Counter and statistics plugin for WordPress to display your WordPress blog statistics and traffic. Ranging from general total statistics
+Visitor Traffic Real Time Statistics is a Counter and statistics plugin for WordPress to display your WordPress blog statistics and traffic. Ranging from general total statistics
 This plugin will help you to track your visitors, browsers, operating systems, visits and much more..<br />
-When it comes to ease of use, Visitors Traffic Real Time Statistics comes in first, You will have a real Counter and statistics plugin for your WordPress website..
+When it comes to ease of use, Visitor Traffic Real Time Statistics comes in first, You will have a real Counter and statistics plugin for your WordPress website..
 This plugin will help you to track your visitors, browsers, operating systems, visits and much more in one dashboard page..
 
 
-<strong>Visitors Traffic Real Time Statistics Basic version includes: </strong>
+<strong>Visitor Traffic Real Time Statistics Basic version includes: </strong>
 <ul>
 <li>Comprehensive overview page (Dashboard), including browser versions, country stats, hits, exclusions, referrers, searches, search words and visitors</li>
 <li>Visits & Visitors, see how many hits your site get in the last two weeks</li>
@@ -29,7 +29,7 @@ This plugin will help you to track your visitors, browsers, operating systems, v
 </ul>
 
 
-<strong>Visitors Traffic Real Time Statistics Pro includes: </strong>
+<strong>Visitor Traffic Real Time Statistics Pro includes: </strong>
 <ul>
 <li>User online to show how many people are currently viewing your blog</li>
 <li>Comprehensive overview page (Dashboard), including browser versions, country stats, hits, exclusions, referrers, searches, search words and visitors</li>
@@ -55,7 +55,8 @@ This plugin will help you to track your visitors, browsers, operating systems, v
 <strong>Useful Links:</strong>
 
 <a href="http://www.wp-buy.com/product/visitors-traffic-real-time-statistics-pro/"><strong>Check all the features</strong></a> <br>
-<a href="https://www.youtube.com/watch?v=65ZvP3btZGU"><strong>plugin video</strong></a> <br>
+<a href="https://www.wp-buy.com/support-center/"><strong>Support Center</strong></a> <br>
+
 
 
 == Installation ==
@@ -72,7 +73,7 @@ Thanks!
 3. Google map
 4. Summary statistics
 5. Browsers
-6. Serach engines
+6. Search engines
 7. Traffic by IP
 8. Traffic by country
 9. Visits times
@@ -83,6 +84,65 @@ Thanks!
 
 
 == Changelog ==
+
+= 1.17 =
+1. bug fixing in RTL interface
+2. adding subscription box
+
+= 1.16 =
+1. bug fixing in the plugin capabilities
+2. Reports enhancements
+
+= 1.15 =
+1. iframe ads removed
+2. Libraries update
+3. CSS enhancements
+
+
+= 1.14 =
+1. Java-script bug fixing
+
+
+= 1.13 =
+1. CSRF bug fixing by adding validation and sanitization of the POST  (prevent SQL injection) - reported by Mr. Paul & Plugin Vulnerabilities
+
+= 1.12 =
+1. CSRF bug fixing in settings page (prevent SQL injection) - reported by Mr. Paul
+
+
+= 1.11 =
+1. fix traffic by title issue
+2. fix php 7.2 compatibility issues
+
+
+= 1.10 =
+1. bug fixing timezone UTC
+2. adding clock to the main dashboard
+
+= 1.9 =
+1. bug fixing in IP forwarding
+
+= 1.8 =
+1. improvements in tracking hits coming from search engines
+
+= 1.7 =
+1. Bug fixing in functions.php > Parse error > line 2558
+
+
+= 1.6 =
+1. Bug fixing in charts - make it responsive
+2. support caching (record hits for cached pages)
+
+
+= 1.5 =
+1. Bug fixing in layout (for mobile devices)
+
+= 1.4 =
+1. Bug fixing in hits counter
+2. Settings page enhancements
+3  Adding the ability to change timezone from the settings
+4. Styling enhancements
+5. GDPR Compatible
 
 = 1.3 =
 Bug fixing - Undefined variable found in some places
