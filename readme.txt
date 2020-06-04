@@ -2,8 +2,8 @@
 Contributors: wp-buy, osamaesh
 Tags: visitor, traffic, online, visitors online plugin,visitors online, count visitor, google analytics, analytics, GeoIP, Geo locations, analytics dashboard, visits, statistics, stats, visitors, chart, browser, blog, today, yesterday, week, month, wp Statistics, year, post, page, sidebar, summary, feedburner, hits, pagerank, google, histats, alexa, live visit, counter, diagram, graph
 Requires at least: 3.0.1
-Tested up to: 5.3.2
-Stable tag: 1.17
+Tested up to: 5.4
+Stable tag: trunk
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -84,6 +84,16 @@ Thanks!
 
 
 == Changelog ==
+= 1.21 =
+Bug fixing - Notice: Constant IS_DEMO already defined
+= 1.20 =
+1. Bug fixing in the plugin accessibility
+= 1.19 =
+1. Fix PHP Notice in settings page
+
+= 1.18 =
+1. adding the ability to give access to statistics page for any user type
+2. Bug fixing in the IP exclusion
 
 = 1.17 =
 1. bug fixing in RTL interface

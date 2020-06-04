@@ -424,7 +424,97 @@
 					jQuery("#vtrts_updt_msg").empty(); 
 					jQuery("#vtrts_updt_msg").removeAttr("style");
 				  }
+				  
+				  
+				  
+				  
+				  
+				  setInterval(function(){ 
+
+ var now     = new Date(); 
+    var year    = now.getFullYear();
+    var month   = now.getMonth()+1; 
+    var day     = now.getDate();
+    var hour    = now.getHours();
+    var minute  = now.getMinutes();
+    var second  = now.getSeconds(); 
+    if(month.toString().length == 1) {
+         month = '0'+month;
+    }
+    if(day.toString().length == 1) {
+         day = '0'+day;
+    }   
+    if(hour.toString().length == 1) {
+         hour = '0'+hour;
+    }
+    if(minute.toString().length == 1) {
+         minute = '0'+minute;
+    }
+    if(second.toString().length == 1) {
+         second = '0'+second;
+    }   
+    var dateTime = year+'/'+month+'/'+day+' '+hour+':'+minute+':'+second; 
+	
+    jQuery('#ahcfree_currenttime').html(dateTime); }, 500);
+
+
+
+    jQuery(document).on('click', '.SwalBtn1', function() {
+        swal.clickConfirm();
+    });
+    jQuery(document).on('click', '.SwalBtn2', function() {
+        window.open(
+	  "https://www.wp-buy.com/product/visitors-traffic-real-time-statistics-pro/?popup=1",
+	  '_blank'
+	);
+       
+        swal.clickConfirm();
+    });
+    jQuery(document).on('click', '.SwalBtn3', function() {
+        localStorage.setItem("ahcfreemsg", "1");
+        swal.clickConfirm();
+    });
   
-			    });
+if(localStorage && (firstparam=="?page=ahc_hits_counter_menu_free"))
+{
+	
+
+    if (!localStorage.getItem("ahcfreemsg")==true)
+    {
+	
+	  
+	setTimeout(function(){
+		
+	  swal({
+	  title: '',
+	  text: '',
+	  imageUrl: 'https://www.wp-buy.com/wp-content/uploads/2018/10/output_ZD6GUg-1-2.gif',
+	  imageWidth: 'auto',
+	  imageHeight: 'auto',
+	  imageAlt: 'Need more statistics, GEO locations & online counter?',
+	  animation: true,
+	  customClass: 'swal-noscroll',
+	  allowEscapeKey:true,
+	  showCancelButton: false,
+	  showConfirmButton: false,
+	  html: '<center><button type="button" role="button" class="confirm btn btn-lg btn-success SwalBtn2">' + 'Upgrade to pro' + '</button>&nbsp;&nbsp;' +
+        '<button type="button" role="button"  class="cancel btn btn-info SwalBtn1">' + 'Close' + '</button>&nbsp;&nbsp;'+
+        '<button type="button" role="button" class="confirm btn btn-warning SwalBtn3">' + "Dismiss" + '</button></center>'
+	});
+}, 30000);
+	}
+     
+  
+
+    
+}
+
+
+});
+				
+				
+				
+
+
 			    </script>
 		        

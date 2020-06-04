@@ -6,7 +6,6 @@ define('AHCFREE_TOP_REFERING_SITES_LIMIT', 20); // used in ahcfree_get_top_refer
 define('AHCFREE_TOP_COUNTRIES_LIMIT', 20); // used in ahcfree_get_top_countries
 
 define('AHCFREE_TRAFFIC_BY_TITLE_LIMIT', 20);
-define('IS_DEMO', true);
 define('AHCFREE_DS', DIRECTORY_SEPARATOR);
 define('AHCFREE_PLUGIN_SUPDIRE_FILE', dirname(__FILE__).'visitors-traffic-real-time-statistics.php');
 

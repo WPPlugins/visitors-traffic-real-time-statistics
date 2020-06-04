@@ -283,13 +283,17 @@ function ahcfree_create_admin_menu_link() {
 		  $roles_arr[] = strtolower($v);
 		}
 		
-		if (! in_array( strtolower($current_user->roles[0]), $roles_arr )  && !(current_user_can('manage_options'))) {
+		$current_use_roles = strtolower(array_shift($current_user->roles));
+		if (! in_array( $current_use_roles, $roles_arr )) {
 			
-			return;
+			if(!(current_user_can('manage_options')))
+			{
+				return;
+			}
 		}
 	
-    add_menu_page('Visitor Traffic Real Time Statistics', 'Visitor Traffic', 'manage_categories', 'ahc_hits_counter_menu_free', 'ahcfree_create_plugin_overview_page', plugins_url('/images/vtrts.png', AHCFREE_PLUGIN_MAIN_FILE));
-    add_submenu_page('ahc_hits_counter_menu_free', 'Visitor Traffic Real Time Statistics Settings', 'Settings', 'manage_categories', 'ahc_hits_counter_settings', 'ahcfree_create_plugin_settings_page');
+    add_menu_page('Visitor Traffic Real Time Statistics', 'Visitor Traffic', 'read', 'ahc_hits_counter_menu_free', 'ahcfree_create_plugin_overview_page', plugins_url('/images/vtrts.png', AHCFREE_PLUGIN_MAIN_FILE));
+    add_submenu_page('ahc_hits_counter_menu_free', 'Visitor Traffic Real Time Statistics Settings', 'Settings', 'read', 'ahc_hits_counter_settings', 'ahcfree_create_plugin_settings_page');
     $ahcfree_custom_timezone = get_option( 'ahcfree_custom_timezone', false );
 	if( !$ahcfree_custom_timezone ){
 		add_action('admin_notices', 'ahcfree_admin_notice_to_set_timezone');
@@ -2078,9 +2082,7 @@ function ahcfree_include_scripts() {
         wp_enqueue_style('ahcfree_bootstrap_css');
     }
 
-	wp_enqueue_script( 'ahc_slimselect_js', 'https://cdnjs.cloudflare.com/ajax/libs/slim-select/1.25.0/slimselect.min.js', false, '1.0.0', false);
-	wp_register_style('ahc_slimselect_css', 'https://cdnjs.cloudflare.com/ajax/libs/slim-select/1.25.0/slimselect.min.css', false, '1.0.0' );
-	wp_enqueue_style('ahc_slimselect_css');
+
     wp_enqueue_script('jquery');
 
     wp_register_script('ahcfree_bootstrap_js', plugins_url('/lib/bootstrap/js/bootstrap.min.js',AHCFREE_PLUGIN_MAIN_FILE));
@@ -2089,7 +2091,7 @@ function ahcfree_include_scripts() {
     wp_register_script('ahcfree_lang_js', plugins_url('/lang/js/' . Globalsahcfree::$lang . '_lang.js', AHCFREE_PLUGIN_MAIN_FILE));
     wp_enqueue_script('ahcfree_lang_js');
 
-    wp_register_script('ahcfree_main_js', plugins_url('/js/ahc_jqscripts.js', AHCFREE_PLUGIN_MAIN_FILE), false, '1.19');
+    wp_register_script('ahcfree_main_js', plugins_url('/js/ahc_jqscripts.js', AHCFREE_PLUGIN_MAIN_FILE), false, '1.28');
     wp_enqueue_script('ahcfree_main_js');
 
     wp_localize_script('ahcfree_main_js', 'ahcfree_ajax', array('ajax_url' => admin_url('admin-ajax.php')));
@@ -2233,6 +2235,8 @@ class vtrtsfree_widget extends WP_Widget {
             $title = __('Site Statistics', 'wpb_widget_domain');
         }
 // Widget admin form
+$fontTypeCombo = (isset($fontTypeCombo)) ? $fontTypeCombo : '';
+$fontSizeCombo = (isset($fontSizeCombo)) ? $fontSizeCombo : '14';
         ?>
 
        
