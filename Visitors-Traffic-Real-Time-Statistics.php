@@ -4,7 +4,7 @@ Plugin Name: Visitor Traffic Real Time Statistics
 Description: Hits counter that shows analytical numbers of your WordPress site visitors and hits.
 Author: wp-buy
 Author URI: https://www.wp-buy.com/
-Version: 1.21
+Version: 2.6
 Text Domain: vtrts-free
 Domain Path: /languages
 */
@@ -18,34 +18,27 @@ define('AHCFREE_PLUGIN_ROOT_DIR', dirname(__FILE__));
 require_once(AHCFREE_PLUGIN_ROOT_DIR. "/functions.php");
 require_once(AHCFREE_PLUGIN_ROOT_DIR."/init.php");
 
-if( !function_exists('get_plugin_data') ){
+if( !function_exists('get_plugin_data') or !function_exists('wp_get_current_user')){
 	include_once(ABSPATH . 'wp-includes/pluggable.php');
-	
 }
+
+
 include_once("notifications.php");
-
-function ahcfree_plugin_action_links( $links ) {
-
-	$links = array_merge( array(
-		'<a href="' . esc_url( admin_url( '/admin.php?page=ahc_hits_counter_settings' ) ) . '">' . __( 'Settings', 'ahcfree' ) . '</a>',
-		'<a href="' . esc_url( admin_url( '/admin.php?page=ahc_hits_counter_menu_free' ) ) . '">' . __( 'Dashboard', 'ahcfree' ) . '</a>',
-		'<a target="_blank" href="' . esc_url('https://www.wp-buy.com/product/visitors-traffic-real-time-statistics-pro/' ) . '"><b style="color:green">' . __( 'Upgrade to PRO', 'ahcfree' ) . '</b></a>'
-		
-	), $links );
-
-	return $links;
-
-}
-add_action( 'plugin_action_links_' . plugin_basename( __FILE__ ), 'ahcfree_plugin_action_links' );
 
 
 if ( function_exists('get_plugin_data') ) {
 	$woodhl_detail = get_plugin_data( __FILE__ );
-	$installed_version = get_option( 'visitors-traffic-real-time-statistics-free-version' );
+	$installed_version = get_option( 'visitors-traffic-real-time-statistics-pro-version' );
 	if( $installed_version != $woodhl_detail['Version'] ){
-		add_action( 'plugins_loaded', 'ahcfix_init' );
-		update_option( 'visitors-traffic-real-time-statistics-free-version', $woodhl_detail['Version'] );
+		add_action( 'plugins_loaded', 'ahcfree_init' );
+		update_option( 'visitors-traffic-real-time-statistics-pro-version', $woodhl_detail['Version'] );
 	}
+}
+
+if(ahcfree_GetWPTimezoneString() !='')
+{
+	date_default_timezone_set('UTC');
+	//date_default_timezone_set(ahcfree_GetWPTimezoneString());
 }
 
 
@@ -108,6 +101,14 @@ function ahcfree_after_plugin_row($plugin_file, $plugin_data, $status) {
 			}
 	    }
 
+function ahcfree_action_links( $links ) {
+	$links = array_merge( array(
+		'<a href="' . esc_url( admin_url( '/admin.php?page=ahc_hits_counter_menu_free' ) ) . '">' . __( 'Dashboard', 'textdomain' ) . '</a>',
+		'<a href="' . esc_url( admin_url( '/admin.php?page=ahc_hits_counter_settings' ) ) . '">' . __( 'Settings', 'textdomain' ) . '</a>'
+	), $links );
+	return $links;
+}
+
 function ahcfree_row_meta( $meta_fields, $file ) {
 
       if ( strpos($file,'Visitors-Traffic-Real-Time-Statistics.php') == false) {
@@ -132,11 +133,13 @@ function ahcfree_row_meta( $meta_fields, $file ) {
       return $meta_fields;
 }
 
-	
+
 $path = plugin_basename( __FILE__ );		
 add_action("after_plugin_row_{$path}", 'ahcfree_after_plugin_row', 10, 3);
 add_action( 'wp_ajax_ahcfree_HideMessageAjaxFunction', 'ahcfree_HideMessageAjaxFunction' ); 
 add_filter( 'plugin_row_meta', 'ahcfree_row_meta', 10, 4 );
+add_action( 'plugin_action_links_' . $path, 'ahcfree_action_links' );
+add_option( 'ahcfree_new_updates', date('Y-m-d', time()));
 
 //--------------------------------------------
 ?>

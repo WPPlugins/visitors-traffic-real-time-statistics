@@ -1,6 +1,6 @@
 <?php
 
-class AHCFree_WPHitsCounterPro {
+class WPHitsCounter {
 
     var $pageId;
     var $pageTitle;
@@ -96,6 +96,8 @@ class AHCFree_WPHitsCounterPro {
 
      */
     public function traceVisitorHit() {
+		
+	
 
 	//$this->cleanUnwantedRecords();
 
@@ -107,7 +109,9 @@ class AHCFree_WPHitsCounterPro {
 
 	    $this->getBrowser();
 
-	    usleep(1000);
+	    $this->getCountryId();
+
+	    usleep(10000);
 
 	    if (!empty($this->refererSite)) {
 
@@ -189,7 +193,9 @@ class AHCFree_WPHitsCounterPro {
 
 
 	    $this->recordThisHits();
-	}
+	
+			
+		}
     }
 
 //--------------------------------------------
@@ -211,15 +217,15 @@ class AHCFree_WPHitsCounterPro {
 		$wpdb->insert(
 			'ahc_online_users',
 			array(
-				'date'			=> date('Y-m-d H:i:s'),
+				'date'			=> ahcfree_localtime('Y-m-d H:i:s'),
 				'hit_ip_address' => $this->ipAddress,
 				'hit_page_id'	=>	$this->pageId,
 			)
 	);
 
-	$sql = "SELECT COUNT(`hit_id`) AS ct  FROM `ahc_hits` WHERE DATE(`hit_date`) = '". date("Y-m-d") ."' AND `hit_ip_address` = %s AND `hit_page_id` = %s";
+	//$sql = "SELECT COUNT(`hit_id`) AS ct  FROM `ahc_hits` WHERE DATE(`hit_date`) = '". ahcfree_localtime("Y-m-d") ."' AND `hit_ip_address` = %s AND `hit_page_id` = %s";
 
-        //$sql = "SELECT COUNT(`hit_id`) AS ct FROM `ahc_hits` WHERE DATE(CONVERT_TZ(CONCAT_WS(' ',hit_date,hit_time),'" . AHCFREE_SERVER_CURRENT_TIMEZONE . "','" . $custom_timezone_offset . "')) = DATE(CONVERT_TZ(NOW( ),'" . AHCFREE_SERVER_CURRENT_TIMEZONE . "','" . $custom_timezone_offset . "')) AND `hit_ip_address` = %s AND `hit_page_id` = %s";
+        $sql = "SELECT COUNT(`hit_id`) AS ct FROM `ahc_hits` WHERE DATE(CONVERT_TZ(CONCAT_WS(' ',hit_date,hit_time),'" . AHCFREE_SERVER_CURRENT_TIMEZONE . "','" . $custom_timezone_offset . "')) = '".ahcfree_localtime("Y-m-d")."' AND `hit_ip_address` = %s AND `hit_page_id` = %s";
 
 	$result = $wpdb->get_results($wpdb->prepare($sql, $this->ipAddress, $this->pageId), OBJECT);
 
@@ -246,9 +252,9 @@ class AHCFree_WPHitsCounterPro {
 
         $custom_timezone_offset = ahcfree_get_current_timezone_offset();
 
-	$sql = "SELECT COUNT(`hit_id`) AS ct  FROM `ahc_hits` WHERE DATE(`hit_date`) = '". date("Y-m-d") ."' AND `hit_ip_address` = %s";
+	/*$sql = "SELECT COUNT(`hit_id`) AS ct  FROM `ahc_hits` WHERE DATE(`hit_date`) = '". gmdate("Y-m-d") ."' AND `hit_ip_address` = %s";*/
 	
-        //$sql = "SELECT COUNT(`hit_id`) AS ct  FROM `ahc_hits` WHERE DATE(CONVERT_TZ(CONCAT_WS(' ',hit_date,hit_time),'" . AHCFREE_SERVER_CURRENT_TIMEZONE . "','" . $custom_timezone_offset . "')) = DATE(CONVERT_TZ(NOW( ),'" . AHCFREE_SERVER_CURRENT_TIMEZONE . "','" . $custom_timezone_offset . "')) AND `hit_ip_address` = %s";
+        $sql = "SELECT COUNT(`hit_id`) AS ct  FROM `ahc_hits` WHERE DATE(CONVERT_TZ(CONCAT_WS(' ',hit_date,hit_time),'" . AHCFREE_SERVER_CURRENT_TIMEZONE . "','" . $custom_timezone_offset . "')) = '".ahcfree_localtime("Y-m-d")."' AND `hit_ip_address` = %s";
 
 	$result = $wpdb->get_results($wpdb->prepare($sql, $this->ipAddress), OBJECT);
 	if ($result !== false) {
@@ -332,7 +338,7 @@ class AHCFree_WPHitsCounterPro {
      * @return void
 
      */
-    protected function getCountryInternetCode() {
+   /* protected function getCountryInternetCode() {
 
 	if (!$this->ipIsUnknown) {
 
@@ -341,6 +347,35 @@ class AHCFree_WPHitsCounterPro {
 	    $this->countryInternetCode = geoip_country_code_by_addr($gi, $this->ipAddress);
 
 	    geoip_close($gi);
+	}
+
+	if (empty($this->countryInternetCode)) {
+
+	    $this->countryInternetCode = 'XX';
+	}
+    }*/
+	
+	protected function getCountryInternetCode() {
+	//https://nominatim.openstreetmap.org/reverse?format=json&lat=31.354675&lon=34.308826&zoom=18&addressdetails=1
+	if (!$this->ipIsUnknown) {
+		
+	  $ip_data = ahcfree_advanced_get_link("https://geoip-db.com/json/".$this->ipAddress);
+	  $ip_data = json_decode($ip_data['body']);
+
+
+	  if(trim($ip_data->country_code) != '' && strlen($ip_data->country_code) == 2)
+	  {
+		$this->countryInternetCode  =  $ip_data->country_code;
+		
+	  }else{
+	  
+
+	    $gi = geoip_open(AHCFREE_PLUGIN_ROOT_DIR . AHCFREE_DS . "geoip" . AHCFREE_DS . "data" . AHCFREE_DS . "GeoIP.dat", GEOIP_STANDARD);
+
+	    $this->countryInternetCode = geoip_country_code_by_addr($gi, $this->ipAddress);
+
+	    geoip_close($gi);
+	  }
 	}
 
 	if (empty($this->countryInternetCode)) {
@@ -366,7 +401,26 @@ class AHCFree_WPHitsCounterPro {
      * @return void
 
      */
-   
+    protected function getCountryId() {
+
+	global $wpdb;
+
+	$this->getCountryInternetCode();
+
+	if (!empty($this->countryInternetCode)) {
+
+	    $sql = "SELECT `ctr_id` FROM `ahc_countries` WHERE `ctr_internet_code` = %s ";
+
+	    $results = $wpdb->get_results($wpdb->prepare($sql, $this->countryInternetCode), OBJECT);
+
+	    if ($results !== false && !empty($results)) {
+
+		$this->countryId = $results[0]->ctr_id;
+
+		return;
+	    }
+	}
+    }
 
 //--------------------------------------------
 
@@ -466,7 +520,7 @@ class AHCFree_WPHitsCounterPro {
 	$del_result = $wpdb->get_results($del_sql, OBJECT);
 
 
-	$sql = "SELECT COUNT(`vst_id`) AS ct  FROM `ahc_visitors` WHERE DATE(`vst_date`) = '".date("Y-m-d")."'";
+	$sql = "SELECT COUNT(`vst_id`) AS ct  FROM `ahc_visitors` WHERE DATE(`vst_date`) = '".gmdate("Y-m-d")."'";
 	
         //$sql = "SELECT COUNT(`vst_id`) AS ct  FROM `ahc_visitors` WHERE DATE(CONVERT_TZ(vst_date,'" . AHCFREE_SERVER_CURRENT_TIMEZONE . "','" . $custom_timezone_offset . "')) = DATE(CONVERT_TZ(NOW( ),'" . AHCFREE_SERVER_CURRENT_TIMEZONE . "','" . $custom_timezone_offset . "'))";
 
@@ -497,7 +551,7 @@ class AHCFree_WPHitsCounterPro {
 
 	global $wpdb;
 
-	$sql = "INSERT INTO `ahc_visitors` (`vst_date`, `vst_visitors`, `vst_visits`) VALUES ('".date("Y-m-d H:i:s")."', 0, 0)";
+	$sql = "INSERT INTO `ahc_visitors` (`vst_date`, `vst_visitors`, `vst_visits`) VALUES ('".gmdate("Y-m-d H:i:s")."', 0, 0)";
 
 	if ($wpdb->query($sql) !== false) {
 
@@ -526,10 +580,11 @@ class AHCFree_WPHitsCounterPro {
 
 	global $wpdb;
 
-	$sql = "DELETE FROM ahc_online_users WHERE DATE(`date`) <> '".date("Y-m-d")."'";
+	$sql = "DELETE FROM ahc_online_users WHERE DATE(`date`) <> '".gmdate("Y-m-d")."'";
 	$wpdb->query($sql);
 	
-	$sql = "DELETE FROM `ahc_hits` WHERE DATE(`hit_date`) <> '".date("Y-m-d")."'";
+	$sql = "DELETE FROM `ahc_hits` WHERE DATE(`hit_date`) <> '".gmdate("Y-m-d")."'";
+		
 
 	if ($wpdb->query($sql) !== false) {
 
@@ -632,7 +687,7 @@ class AHCFree_WPHitsCounterPro {
 
     $custom_timezone_offset = ahcfree_get_current_timezone_offset();
 
-	$sql = "SELECT vtsh_id FROM `ahc_searching_visits` WHERE srh_id = %d AND DATE(vtsh_date) = '".date("Y-m-d")."'";
+	$sql = "SELECT vtsh_id FROM `ahc_searching_visits` WHERE srh_id = %d AND DATE(vtsh_date) = '".gmdate("Y-m-d")."'";
 	//$sql = "SELECT vtsh_id FROM `ahc_searching_visits` WHERE srh_id = %d AND DATE(CONVERT_TZ(vtsh_date,'" . AHCFREE_SERVER_CURRENT_TIMEZONE . "','" . $custom_timezone_offset . "')) = DATE(CONVERT_TZ(NOW( ),'" . AHCFREE_SERVER_CURRENT_TIMEZONE . "','" . $custom_timezone_offset . "'))";
 
 	$result = $wpdb->get_results($wpdb->prepare($sql, $srh_id), OBJECT);
@@ -650,7 +705,7 @@ class AHCFree_WPHitsCounterPro {
 
 						VALUES (%d, %s, 1)";
 
-		return ($wpdb->query($wpdb->prepare($sql2, $srh_id, date("Y-m-d H:i:s"))) !== false);
+		return ($wpdb->query($wpdb->prepare($sql2, $srh_id, gmdate("Y-m-d H:i:s"))) !== false);
 	    }
 	} else {
 
@@ -686,12 +741,12 @@ class AHCFree_WPHitsCounterPro {
 	
 	$sql = "INSERT INTO `ahc_daily_visitors_stats` (vst_date, vst_visitors, vst_visits) values(%s, %d, %d )";
 
-	$wpdb->query($wpdb->prepare($sql, date("Y-m-d H:i:s"), $visitors, $visits));
+	$wpdb->query($wpdb->prepare($sql, gmdate("Y-m-d H:i:s"), $visitors, $visits));
 	
 	$sql = "INSERT INTO `ahc_visitors` (vst_date, vst_visitors, vst_visits) values(%s, %d, %d )";	
 	//$sql = "UPDATE `ahc_visitors` SET vst_visitors = vst_visitors + %d, vst_visits = vst_visits + %d WHERE DATE(vst_date) = DATE(NOW())";
 
-	return ($wpdb->query($wpdb->prepare($sql, date("Y-m-d H:i:s"), $visitors, $visits)) !== false);
+	return ($wpdb->query($wpdb->prepare($sql, gmdate("Y-m-d H:i:s"), $visitors, $visits)) !== false);
     }
 
 //--------------------------------------------
@@ -771,60 +826,53 @@ class AHCFree_WPHitsCounterPro {
      * @return boolean
 
      */
-    protected function updateRecentVisitors($vtr_ip_address, $vtr_referer = '', $srh_id = NULL, $bsr_id = NULL, $ctr_id = NULL) {
+       protected function updateRecentVisitors($vtr_ip_address, $vtr_referer = '', $srh_id = NULL, $bsr_id = NULL, $ctr_id = NULL) {
 
 	global $wpdb;
 
 
+	  $ahc_city = 'UNKNOWN';
+	  $ahc_region = 'UNKNOWN';
 
-
-	/* $ip_data = (ahcfree_advanced_get_link("http://ip-api.com/json/".$vtr_ip_address));
+	 
+		   
+	  $ip_data = (ahcfree_advanced_get_link("https://ip-api.com/json/".$vtr_ip_address));
 	  $ip_data = json_decode($ip_data['body']);
-
-	  if($ip_data->city != '')
-	  {
+		   
 
 	  $ahc_city =  $ip_data->city;
 	  $ahc_region =  $ip_data->regionName;
-	  }
+		   
+	 if(trim($ip_data->city) == '' or trim($ip_data->city) == null or trim($ip_data->city) == 'null' or empty($ip_data->city) or strlen($ip_data->city) <=2)
+		   {
+			   $ip_data = ahcfree_advanced_get_link("https://geoip-db.com/json/".$vtr_ip_address);
+	 		   $ip_data = json_decode($ip_data['body']);
 
-	  if(empty($ip_data->city) or empty($ip_data->regionName))
-	  {
-	  $ip_data = (ahcfree_advanced_get_link("http://api.db-ip.com/v2/c425dbfb764da5017d283d8a2d53360be0869a4b/".$vtr_ip_address));
-	  $ip_data = json_decode($ip_data['body']);
+			  if(trim($ip_data->city) != '')
+			  {
 
-	  $ahc_city =  $ip_data->city;
-	  $ahc_region =  $ip_data->stateProv;
-	  }
-
-	 */
-
-
-
-	$ip_data = (ahcfree_advanced_get_link("http://www.geoplugin.net/json.gp?ip=" . $vtr_ip_address));
-	$ip_data = json_decode($ip_data['body']);
+			  $ahc_city =  $ip_data->city;
+			  $ahc_region =  $ip_data->state;
+			  }
+			 	else{	
 
 
-	if ($ip_data->geoplugin_city != '') {
+					$ip_data = (ahcfree_advanced_get_link("http://www.geoplugin.net/json.gp?ip=".$vtr_ip_address));
+					$ip_data = json_decode($ip_data['body']);	
 
-	    $ahc_city = $ip_data->geoplugin_countryName;
-	    $ahc_region = $ip_data->geoplugin_city;
-	}
+					$ahc_city =  $ip_data->geoplugin_city;
+					$ahc_region =  $ip_data->geoplugin_region;
 
-	if (empty($ip_data->geoplugin_city) or empty($ip_data->geoplugin_city)) {
-	    $ip_data = (ahcfree_advanced_get_link("http://ip-api.com/json/" . $vtr_ip_address));
-	    $ip_data = json_decode($ip_data['body']);
 
-	    $ahc_city = $ip_data->city;
-	    $ahc_region = $ip_data->regionName;
-	}
-
+			   }
+			 
+		   }
 
 	$sql = "INSERT INTO `ahc_recent_visitors` (vtr_ip_address, vtr_referer, srh_id, bsr_id, ctr_id, ahc_city, ahc_region, vtr_date, vtr_time) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)";
 
 
 
-	return ($wpdb->query($wpdb->prepare($sql, $vtr_ip_address, $vtr_referer, $srh_id, $bsr_id, $ctr_id, $ahc_city, $ahc_region, date("Y-m-d"), date("H:i:s") )) !== false);
+	return ($wpdb->query($wpdb->prepare($sql, $vtr_ip_address, $vtr_referer, $srh_id, $bsr_id, $ctr_id, $ahc_city, $ahc_region, gmdate("Y-m-d"), gmdate("H:i:s") )) !== false);
     }
 
 //--------------------------------------------
@@ -864,14 +912,14 @@ class AHCFree_WPHitsCounterPro {
 
 				VALUES (%s, %s, %s, %d, %d, %d, %s, %s)";
 
-	return ($wpdb->query($wpdb->prepare($sql, $kwd_ip_address, $kwd_keywords, $kwd_referer, $srh_id, $ctr_id, $bsr_id, date("Y-m-d"), date("H:i:s"))) !== false);
+	return ($wpdb->query($wpdb->prepare($sql, $kwd_ip_address, $kwd_keywords, $kwd_referer, $srh_id, $ctr_id, $bsr_id, gmdate("Y-m-d"), gmdate("H:i:s"))) !== false);
     }
 
 //--------------------------------------------
 
     /**
 
-     * Clean unwanted records. Only keeping a limit of fresh records. Limit is set by AHC_RECENT_VISITORS_LIMIT
+     * Clean unwanted records. Only keeping a limit of fresh records. Limit is set by AHCFREE_RECENT_VISITORS_LIMIT
 
      *
 
@@ -892,7 +940,7 @@ class AHCFree_WPHitsCounterPro {
 
 	$sql11 = "SELECT vtr_id FROM `ahc_recent_visitors` ORDER BY vtr_id LIMIT %d";
 
-	$result = $wpdb->get_results($wpdb->prepare($sql11, AHC_RECENT_VISITORS_LIMIT), OBJECT);
+	$result = $wpdb->get_results($wpdb->prepare($sql11, AHCFREE_RECENT_VISITORS_LIMIT), OBJECT);
 
 	if ($result !== false) {
 
@@ -1020,7 +1068,7 @@ class AHCFree_WPHitsCounterPro {
     protected function updateVisitsTime($visitors = 0, $visits = 0) {
 
 	global $wpdb;
-	$time = date('H:i:s');
+	$time = gmdate('H:i:s');
 	$sql = "UPDATE `ahc_visits_time` SET vtm_visitors = vtm_visitors + %d, vtm_visits = vtm_visits + %d 
 
 				WHERE TIME(vtm_time_from) <= '$time' AND TIME(vtm_time_to) >= '$time'";
@@ -1069,7 +1117,7 @@ class AHCFree_WPHitsCounterPro {
 
 				VALUES (%s, %s, %s, %s, %s, %d, %s, %s, %d, %s, %d, %s, %s)";
 
-	$result = $wpdb->query($wpdb->prepare($sql, $this->ipAddress, $this->userAgent, $this->requestUri, $this->pageId, $this->pageTitle, $this->countryId, $this->referer, $this->refererSite, $this->searchEngine, $this->keyWords, $this->browser, date("Y-m-d"), date("H:i:s") ));
+	$result = $wpdb->query($wpdb->prepare($sql, $this->ipAddress, $this->userAgent, $this->requestUri, $this->pageId, $this->pageTitle, $this->countryId, $this->referer, $this->refererSite, $this->searchEngine, $this->keyWords, $this->browser, gmdate("Y-m-d"), gmdate("H:i:s") ));
 
 	return ($result !== false);
     }

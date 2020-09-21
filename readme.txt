@@ -2,7 +2,7 @@
 Contributors: wp-buy, osamaesh
 Tags: visitor, traffic, online, visitors online plugin,visitors online, count visitor, google analytics, analytics, GeoIP, Geo locations, analytics dashboard, visits, statistics, stats, visitors, chart, browser, blog, today, yesterday, week, month, wp Statistics, year, post, page, sidebar, summary, feedburner, hits, pagerank, google, histats, alexa, live visit, counter, diagram, graph
 Requires at least: 3.0.1
-Tested up to: 5.4
+Tested up to: 5.5
 Stable tag: trunk
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
@@ -28,9 +28,13 @@ This plugin will help you to track your visitors, browsers, operating systems, v
 <li>Top referring sites & the visitors count for each one</li>
 </ul>
 
-
+<p></p>
 <strong>Visitor Traffic Real Time Statistics Pro includes: </strong>
+<p></p>
+&#9989;<a href="https://www.wp-buy.com/product/visitors-traffic-real-time-statistics-pro/#readme"><strong> PRO version product page</strong></a>
+<p></p>
 <ul>
+
 <li>User online to show how many people are currently viewing your blog</li>
 <li>Comprehensive overview page (Dashboard), including browser versions, country stats, hits, exclusions, referrers, searches, search words and visitors</li>
 <li>Visits, see how many hits your site gets each day and each week & month</li>
@@ -51,11 +55,13 @@ This plugin will help you to track your visitors, browsers, operating systems, v
 <li>Traffic by title Statistics will help you to see the top ten posts and number of hits</li>
 
 </ul>
+<p></p>
+
 
 <strong>Useful Links:</strong>
 
-<a href="http://www.wp-buy.com/product/visitors-traffic-real-time-statistics-pro/"><strong>Check all the features</strong></a> <br>
-<a href="https://www.wp-buy.com/support-center/"><strong>Support Center</strong></a> <br>
+&#9989;<a href="https://www.wp-buy.com/product/visitors-traffic-real-time-statistics-pro/#gopro"><strong> Go PRO Now :)</strong></a>
+&#9989;<a href="https://www.wp-buy.com/support-center/"><strong>Support Center</strong></a> <br />
 
 
 
@@ -65,6 +71,65 @@ This plugin will help you to track your visitors, browsers, operating systems, v
 3. Activate the Plugin via plugins page
 
 Thanks!
+
+
+
+== Frequently Asked Questions ==
+
+= How to setup this plugin? =
+1. Download the package.
+2. Upload the package using your plugins page > add new > upload or Extract the contents of .zip folder to wp-content/plugins/ folder
+3. Activate the Plugin via plugins page
+
+Or you can go to your website dashboard > plugins > add new and search for visitor traffic real time statistics then download and activate it.
+
+Notes:
+* After installing the plugin you need to go to plugin settings page and select your timezone.
+* If you're using any caching plugins, Don't forget to clear your website cache.
+
+= How to setup the PRO version of this plugin? =
+1. Purchase your licenses by visiting our website <a href="http://www.wp-buy.com/product/visitors-traffic-real-time-statistics-pro/"><strong>here</strong></a>
+2. Check your email (Inbox and Junk mail) to download the plugin zipped file
+3. Open your website dashboard > Plugins > Add new and upload the plugin file (zipped file)
+4. Activate the plugin
+5. Go to your website main menu > visitor Traffic Pro
+
+Notes:
+* After installing the plugin you need to go to plugin settings page and select your timezone.
+* If you're using any caching plugins, Don't forget to clear your website cache.
+
+
+
+= GDPR Compliant? =
+All the data is saved locally in your WordPress, it’s not necessary to create a data processing contract with an external company!
+
+= Does this plugin support Multisite? =
+This plugin doesn’t officially support the multisite feature; But it should function without any issue. We will fully support multisite in the next releases
+
+= How do I stop automatically unzipping downloaded zip files in Mac Safari? =
+
+If you are MAC user,  you may face this problem problem
+
+Your browser (Safari) is automatically unzipping downloaded zip files ? And this is not good because i want the plugin file to still compressed as is
+To fix this please do the following steps:
+
+1. Open Safari
+2. Click Preferences
+3. Under the General tab, unCheck the option Open “safe” files after downloadin
+
+= Does this plugin work with caching plugins? =
+Yes, the cache support added in the latest 5 versions.
+
+If you're using any caching plugins, Don't forget to clear your website cache.
+
+
+
+= PHP 7 Support? =
+yes, This plugin is working fine with PHP 7.x, If you have any issues.Please feel free to report it.
+
+= IPv6 Support? =
+This plugin supports IPv6; however, PHP must be compiled with IPv6 support enabled;
+
 
 
 == Screenshots ==
@@ -84,6 +149,29 @@ Thanks!
 
 
 == Changelog ==
+
+= 2.6 =
+1. Track logged in users (admin user)
+2. css enhancements
+
+= 2.5 =
+1. Bug fixing in top referring sites
+
+= 2.4 =
+1. Bug fixing in traffic by title report
+
+= 2.3 =
+1. Bug fixing in GEOIP library
+
+= 2.2 =
+1. Bug fixing in search engines statistics (PHP Notice:  wpdb::prepare)
+
+= 2.1 =
+1. Design enhancements
+2. Bug fixing in summary statistics
+3. Unlock 3 premium features
+
+
 = 1.21 =
 Bug fixing - Notice: Constant IS_DEMO already defined
 = 1.20 =

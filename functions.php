@@ -8,6 +8,21 @@
  *
  * @return void
  */
+ 
+
+function ahcfree_localtime($dateformat)
+{
+	if(function_exists('date_i18n'))
+	{
+		
+		return date_i18n($dateformat);
+	}else{
+		return gmdate($dateformat);
+	}
+}
+
+
+
 function ahcfree_getVisitsTime() {
     global $wpdb;
     $result = $wpdb->get_results("SELECT COUNT(  `vtm_id` ) cnt FROM ahc_visits_time", OBJECT);
@@ -17,17 +32,82 @@ function ahcfree_getVisitsTime() {
     return false;
 }
 
+function ahcfree_google_map($map_option) {
+    ahcfree_include_scripts();
 
+    global $wpdb;
+
+	$ahcfree_get_save_settings = ahcfree_get_save_settings();
+	$map_status = $ahcfree_get_save_settings[0]->set_google_map;
+	
+    if ($map_status == 'online') {
+        $ctrArr = ahcfree_get_online_visitors_for_map();
+		
+    } else if ($map_status == 'all') { // top 10 coutries
+        $ctrArr = ahcfree_get_all_visitors_for_map();
+		
+    } else if($map_status == 'this_month') // this month visitors
+	{
+		$ctrArr = ahcfree_get_today_visitors_for_map('this_month'); // today visitors
+	}else if($map_status == 'past_month') // this month visitors
+	{
+		$ctrArr = ahcfree_get_today_visitors_for_map('past_month'); // today visitors
+	}else{
+		$ctrArr = ahcfree_get_today_visitors_for_map();  // default : today visitors
+	}
+    
+    $ret = '<div id="OSMap" style="width: 100%; height:540px;"></div>
+<script language="javascript" type="text/javascript">
+		jQuery(document).ready(function(){
+				var map = L.map( "OSMap", {
+					center: [34.307144, -8.789062],
+					minZoom: 2,
+					zoom: 2
+				});
+				L.tileLayer( "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+					attribution: "&copy; <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a>",
+					subdomains: ["a","b","c"]
+				}).addTo( map );
+				';
+
+
+
+    $counter = 1;
+    if ($ctrArr['success'] && isset($ctrArr['data']) && count($ctrArr['data']) > 0) {
+		
+        foreach ($ctrArr['data'] as $vc) {
+            $info = '<div style="overflow: auto;">';
+            $info .= '<div class="countryMarker"><img src="' .
+                    plugins_url('/images/flags/' . strtolower($vc['ctr_internet_code']) . '.png', AHCFREE_PLUGIN_MAIN_FILE) .
+                    '" border="0" width="20" height="16" onerror="imgFlagError(this)" /></span><span class="countryName">' . str_replace("'", "", $vc['ctr_name']) . '&nbsp;&nbsp;<span class="countryName">(' . str_replace("'", "", $vc['visitors']) . ')</span></div>';
+            $info .= '</div>';
+         
+            $ret .='L.marker( ['.$vc['ctr_latitude'].', '.$vc['ctr_longitude'].'] )
+			.bindPopup( \''.$info.'\').addTo( map ).openPopup();';
+            
+			
+            $counter++;
+        }
+    }
+    $ret .= '	
+});
+</script>';
+
+
+
+    echo $ret;
+}
 
 /**
  * change plugin settings
  * @return void
  */
+ 
 function ahcfree_savesettings() {
     global $wpdb;
 
     $set_hits_days = intval($_POST['set_hits_days']);
-    $set_ajax_check = 15;
+    $set_ajax_check = intval($_POST['set_ajax_check']);
     $posts_type = '';
     $set_ips = esc_html($_POST['set_ips']);
     $set_google_map = '';
@@ -42,19 +122,21 @@ function ahcfree_savesettings() {
     update_option('ahcfree_delete_plugin_data_on_uninstall', $delete_plugin_data);
 	
 	
-	$ahcUserRoles = '';
-		foreach ($_POST['ahcUserRoles'] as $v)
+	
+	$ahcproUserRoles = isset($_POST['ahcproUserRoles']) ? $_POST['ahcproUserRoles'] : '';
+	if(isset($ahcproUserRoles))
+	{
+		foreach ($ahcproUserRoles as $v)
 		{
-			$ahcUserRoles .= $v.",";
+			$ahcproUserRoles .= sanitize_text_field($v).",";
 		}
 		
 		
 		
-		$wsmUserRoles = substr($ahcUserRoles,0,-1);
+		$ahcproUserRoles = substr($ahcproUserRoles,0,-1);
 		
-		update_option('ahcUserRoles',$ahcUserRoles);
-		
-		
+		update_option('ahcproUserRoles',$ahcproUserRoles);
+	}
 		
 
    $sql = $wpdb->prepare("UPDATE `ahc_settings` set `set_hits_days` = %s, `set_ajax_check` = %s, `set_ips` = %s, `set_google_map` = %s ", $set_hits_days, $set_ajax_check, $set_ips, $set_google_map);
@@ -67,9 +149,102 @@ function ahcfree_savesettings() {
     return false;
 }
 
+//--------------------------------------------
+function ahcfree_sanitizing($unsafe_val,$type='text')
+{
+    
+   	
+	 switch ($type) {
+	   case 'text': return sanitize_text_field($unsafe_val);
+	   break;
+	   
+	   case 'int': return intval($unsafe_val);
+	   break;
+	   
+	   case 'email': return sanitize_email($unsafe_val);
+	   break;
+	   
+	   case 'filename': return sanitize_file_name($unsafe_val);
+	   break;
+	   
+	   case 'title': return sanitize_title($unsafe_val);
+	   break; 
+       
+       case 'url': return esc_url($unsafe_val);
+	   break;
+	      
+	   default:
+        return sanitize_text_field($unsafe_val);
+	   
+	   }
+}
 
 
+function ahcfree_rate_us($plugin_url, $box_color = '#1D1F21') {
 
+    $ret = '
+	
+	<script language="javascript">
+	setTimeout(function() {
+		$(\'#ratingdiv\').hide();
+	}, 1000);
+	</script>
+    
+	<style type="text/css">
+	
+	.rate_box{
+		
+		background-color:' . $box_color . ';
+		color:#ffffff;
+		
+		
+		
+	}
+	.rating {
+	  unicode-bidi: bidi-override;
+	  direction: rtl;
+	  
+	  
+	}
+	.link_wp{
+		
+		color:#EDAE42 !important
+	}
+	.rating > span {
+	  display: inline-block;
+	  position: relative;
+	  width: 1.1em;
+	  font-size:40px;
+	 color:yellow;
+	  content: "\2605";
+	}
+	.rating > span:hover:before,
+	.rating > span:hover ~ span:before {
+	   content: "\2605";
+	   position: absolute;
+	   color:yellow;
+	}
+	</style>';
+
+    $ret .= '<div class="row rate_box" id="ratingdiv">
+<div class="col-md-6">
+<br />
+<p>
+<strong>Do you like this plugin?</strong><br /> Please take a few seconds to <a class="link_wp" href="' . $plugin_url . '" target="_blank">rate it on WordPress.org!</a></p>
+</div>
+<div class="col-md-6">
+<div class="rating">';
+
+    for ($r = 1; $r <= 5; $r++) {
+
+        $ret .= '<span onclick="window.open(\'' . $plugin_url . '\',\'_blank\')">☆</span>';
+    }
+
+    $ret .= '</div>
+</div>
+</div>';
+    return $ret;
+}
 
 function ahcfree_get_save_settings() {
     global $wpdb;
@@ -114,9 +289,13 @@ function ahcfree_get_timezone_string() {
 
 
 function ahcfree_CleanupTimeZoneString($tzString){
-    $offset=$tzString;
-
-    if (preg_match('/^UTC[+-]/', $tzString)) {
+	$time = new DateTime('now',new DateTimeZone($tzString));
+	return $time->format('P');
+	
+    /*$offset=$tzString;
+     
+     
+     if (preg_match('/^UTC[+-]/', $tzString)) {
        $tzString= preg_replace('/UTC\+?/', '', $tzString);
     }
     if(is_numeric($tzString)){
@@ -125,8 +304,10 @@ function ahcfree_CleanupTimeZoneString($tzString){
             $offset='+'.$offset;
         }
     }
-    return $offset;
+    return $offset;*/
 }
+
+
 function ahcfree_GetWPTimezoneString() {
     // if site timezone string exists, return it
     if ( $timezone = get_option( 'timezone_string' ) )
@@ -167,8 +348,7 @@ function ahcfree_get_current_timezone_offset() {
     } catch (Exception $e) {
         $date = new DateTime('now');
     }
-	return '+00:00';
-   // return $date->format('P');
+    return $date->format('P');
 }
 
 function ahcfree_last_hit_date() {
@@ -180,7 +360,7 @@ function ahcfree_last_hit_date() {
     if ($result !== false) {
         return $result[0]->last_date;
     }
-    return date('Y-m-d', time());
+    return ahcfree_localtime('Y-m-d', time());
 }
 
 function ahcfree_getCountriesCount() {
@@ -212,15 +392,18 @@ function ahcfree_getSearchEnginesCount() {
 
 function ahcfree_set_default_options() {
     // plugin activation
-
+	
+	if ( is_plugin_active( 'visitors-traffic-real-time-statistics-pro/visitors-traffic-real-time-statistics-pro.php' ) ) {
+	deactivate_plugins('visitors-traffic-real-time-statistics-pro/visitors-traffic-real-time-statistics-pro.php');
+	}
     require_once("database_basics_data.php");
     if (get_option('ahcfree_wp_hits_counter_options') === false) {
 
 
         $plugin_options = array();
-        $plugin_options['ahcfree_version'] = '1.0';
+        $plugin_options['ahc_version'] = '1.0';
         $plugin_options['available_languages'] = array('ar' => 'عربي', 'en' => 'English');
-        $plugin_options['ahcfree_lang'] = 'en';
+        $plugin_options['ahc_lang'] = 'en';
         $plugin_options['user_roles_to_not_track'] = array('administrator' => true, 'editor' => true, 'author' => true, 'contributor' => true, 'subscriber' => false);
         add_option('ahcfree_wp_hits_counter_options', $plugin_options);
     }
@@ -275,16 +458,16 @@ function ahcfree_unset_default_options() {
 function ahcfree_create_admin_menu_link() {
 	
 	global $current_user;
-	$ahcUserRole = explode(',',get_option('ahcUserRoles'));
+	$ahcproUserRole = explode(',',get_option('ahcproUserRoles'));
 		
 		$roles_arr = array();
 		
-		foreach($ahcUserRole as $v) {
-		  $roles_arr[] = strtolower($v);
+		foreach($ahcproUserRole as $v) {
+		  $roles_arr[] = $v;
 		}
-		
-		$current_use_roles = strtolower(array_shift($current_user->roles));
-		if (! in_array( $current_use_roles, $roles_arr )) {
+	
+		$current_use_roles_ = $current_user->roles;
+		if (! in_array( $current_use_roles_, $roles_arr )) {
 			
 			if(!(current_user_can('manage_options')))
 			{
@@ -292,15 +475,21 @@ function ahcfree_create_admin_menu_link() {
 			}
 		}
 	
-    add_menu_page('Visitor Traffic Real Time Statistics', 'Visitor Traffic', 'read', 'ahc_hits_counter_menu_free', 'ahcfree_create_plugin_overview_page', plugins_url('/images/vtrts.png', AHCFREE_PLUGIN_MAIN_FILE));
+		
+		
+    add_menu_page('Visitor Traffic Real Time Statistics Free', 'Visitor Traffic', 'read', 'ahc_hits_counter_menu_free', 'ahcfree_create_plugin_overview_page', plugins_url('/images/vtrts.png', AHCFREE_PLUGIN_MAIN_FILE));
     add_submenu_page('ahc_hits_counter_menu_free', 'Visitor Traffic Real Time Statistics Settings', 'Settings', 'read', 'ahc_hits_counter_settings', 'ahcfree_create_plugin_settings_page');
-    $ahcfree_custom_timezone = get_option( 'ahcfree_custom_timezone', false );
+    add_submenu_page('ahc_hits_counter_menu_free', 'Visitor Traffic Real Time Statistics Support', 'Help', 'read', 'ahc_hits_counter_help', 'ahcfree_create_plugin_help_page');
+    add_submenu_page('ahc_hits_counter_menu_free', 'Visitor Traffic Real Time Statistics Support', 'More Products', 'read', 'ahc_hits_counter_about', 'ahcfree_create_plugin_about_page');
+	$ahcfree_custom_timezone = get_option( 'ahcfree_custom_timezone', false );
 	if( !$ahcfree_custom_timezone ){
 		add_action('admin_notices', 'ahcfree_admin_notice_to_set_timezone');
 	}
 	$page = isset($_GET['page']) ? ahcfree_sanitizing($_GET['page']) : '';
 	
-	if( $page == 'ahc_hits_counter_settings' ){
+	
+	
+	if($page == 'ahc_hits_counter_settings' ){
 		remove_action('admin_notices', 'ahcfree_admin_notice_to_set_timezone');
 	}
 }
@@ -311,7 +500,7 @@ function ahcfree_create_admin_menu_link() {
  *
  * @return number
  */
-function ahcfree_free_NumFormat($num) {
+function ahc_free_NumFormat($num) {
     if ($num > 1000) {
         return number_format($num, 0, ',', ',');
     } else {
@@ -324,7 +513,12 @@ function ahcfree_countOnlineusers() {
     global $wpdb;
     $custom_timezone_offset = ahcfree_get_current_timezone_offset();
     
-    $sql = "SELECT id FROM ahc_online_users WHERE `date` >= '". date("Y-m-d H:i:s", strtotime('-1 minute') ) ."' GROUP BY hit_ip_address";
+    
+	//$sql = "SELECT id FROM ahc_online_users WHERE `date` >= '". ahcfree_localtime("Y-m-d H:i:s", strtotime('-1 minute') ) ."' GROUP BY hit_ip_address";
+	
+	$sql = "SELECT DISTINCT hit_ip_address FROM `ahc_online_users` WHERE `date` >=  DATE_ADD('". ahcfree_localtime("Y-m-d H:i:s" ) ."', INTERVAL -2 MINUTE) ";
+
+
     $result = $wpdb->get_results($sql, OBJECT); 
 	$online_users = "0";
     if ($result !== false) {
@@ -345,7 +539,7 @@ function ahcfree_countOnlineusers() {
 
 function ahcfree_init()
 {
-		
+	add_action('wp_ajax_ahcfree_countOnlineusers','ahcfree_countOnlineusers');	
 	add_action('wp_ajax_ahcfree_track_visitor','ahcfree_track_visitor');	
 	add_action('wp_ajax_nopriv_ahcfree_track_visitor','ahcfree_track_visitor');	
 }
@@ -369,12 +563,10 @@ function ahcfree_enqueue_scripts()
 	if( is_archive() ){
 	    $post_id = get_the_archive_title();  
 	}
-	
-          
-	wp_register_script('ahcfree_front_js', plugins_url('/js/front.js', AHCFREE_PLUGIN_MAIN_FILE),'jquery', '', false);
-    wp_enqueue_script('ahcfree_front_js');
+	wp_register_script('ahc_front_js', plugins_url('/js/front.js', AHCFREE_PLUGIN_MAIN_FILE),'jquery', '', false);
+    wp_enqueue_script('ahc_front_js');
 
-	wp_localize_script('ahcfree_front_js', 'ahcfree_ajax_front', array('ajax_url' => admin_url('admin-ajax.php'),
+	wp_localize_script('ahc_front_js', 'ahc_ajax_front', array('ajax_url' => admin_url('admin-ajax.php'),
 														   'page_id' => $post_id,
 														   'page_title'=> $page_title,
 														   'post_type'=> $post_type	
@@ -388,7 +580,7 @@ add_action('wp_enqueue_scripts','ahcfree_enqueue_scripts', 1);
  * @return void
  */
 function ahcfree_create_plugin_overview_page() {
-    require_once(AHCFREE_PLUGIN_ROOT_DIR . AHCFREE_DS . 'lang' . AHCFREE_DS . Globalsahcfree::$lang . '_lang.php');
+    require_once(AHCFREE_PLUGIN_ROOT_DIR . AHCFREE_DS . 'lang' . AHCFREE_DS . GlobalsAHC::$lang . '_lang.php');
     include("overview.php");
 }
 
@@ -400,7 +592,7 @@ function ahcfree_create_plugin_overview_page() {
  */
 function ahcfree_create_plugin_settings_page() {
 
-    require_once(AHCFREE_PLUGIN_ROOT_DIR . AHCFREE_DS . 'lang' . AHCFREE_DS . Globalsahcfree::$lang . '_lang.php');
+    require_once(AHCFREE_PLUGIN_ROOT_DIR . AHCFREE_DS . 'lang' . AHCFREE_DS . GlobalsAHC::$lang . '_lang.php');
     include("ahc_settings.php");
 }
 
@@ -412,8 +604,8 @@ function ahcfree_create_plugin_settings_page() {
  */
 function ahcfree_create_plugin_help_page() {
 
-    require_once(AHCFREE_PLUGIN_ROOT_DIR . AHCFREE_DS . 'lang' . AHCFREE_DS . Globalsahcfree::$lang . '_lang.php');
-    include("ahcfree_help.php");
+    require_once(AHCFREE_PLUGIN_ROOT_DIR . AHCFREE_DS . 'lang' . AHCFREE_DS . GlobalsAHC::$lang . '_lang.php');
+    include("ahc_help.php");
 }
 
 //--------------------------------------------
@@ -424,8 +616,8 @@ function ahcfree_create_plugin_help_page() {
  */
 function ahcfree_create_plugin_about_page() {
 
-    require_once(AHCFREE_PLUGIN_ROOT_DIR . AHCFREE_DS . 'lang' . AHCFREE_DS . Globalsahcfree::$lang . '_lang.php');
-    include("ahcfree_about.php");
+    require_once(AHCFREE_PLUGIN_ROOT_DIR . AHCFREE_DS . 'lang' . AHCFREE_DS . GlobalsAHC::$lang . '_lang.php');
+    include("ahc_about.php");
 }
 
 //--------------------------------------------
@@ -442,9 +634,9 @@ function ahcfree_get_change_lang_links() {
     $links = array();
     $i = 0;
     foreach ($plugin_options['available_languages'] as $key => $value) {
-        if (Globalsahcfree::$lang != $key) {
+        if (GlobalsAHC::$lang != $key) {
             $links[$i]['name'] = $value;
-            $links[$i]['href'] = add_query_arg('ahcfree_lang', $key);
+            $links[$i]['href'] = add_query_arg('ahc_lang', $key);
             $i++;
         }
     }
@@ -469,7 +661,7 @@ function ahcfree_should_track_visitor() {
         $user = new WP_User($current_user->ID);
         if (!empty($user->roles) && is_array($user->roles)) {
             foreach ($user->roles as $role) {
-                $found = (isset(Globalsahcfree::$plugin_options['user_roles_to_not_track'][$role])) ? Globalsahcfree::$plugin_options['user_roles_to_not_track'][$role] : false;
+                $found = (isset(GlobalsAHC::$plugin_options['user_roles_to_not_track'][$role])) ? GlobalsAHC::$plugin_options['user_roles_to_not_track'][$role] : false;
                 if ($found) {
                     $allow = false;
                     break;
@@ -517,8 +709,8 @@ function ahcfree_has_administrator_role() {
 function ahcfree_check_table_column_exists($table_name, $column_name) {
     global $wpdb;
     $column = $wpdb->get_row($wpdb->prepare("SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = %s AND TABLE_NAME = %s AND COLUMN_NAME = %s ", DB_NAME, $table_name, $column_name));
-	
-	if (!empty($column)) {
+
+    if (!empty($column)) {
         return true;
     }
     return false;
@@ -559,13 +751,13 @@ function ahcfree_update_tables() {
     $sqlQueries[] = "
 			CREATE TABLE IF NOT EXISTS `ahc_settings` (
 			  `set_id` int(10) unsigned NOT NULL AUTO_INCREMENT,
-			  `set_hits_days` int(10) unsigned NOT NULL DEFAULT '30',
+			  `set_hits_days` int(10) unsigned NOT NULL DEFAULT '14',
 			  `set_ajax_check` int(10) unsigned NOT NULL DEFAULT '10',
 			  `set_ips` text DEFAULT NULL,
 			  `set_google_map` varchar(100) NOT NULL DEFAULT 'today_visitors',
 			  
 			  PRIMARY KEY (`set_id`)
-			) ENGINE=MyISAM DEFAULT CHARSET=utf8";
+			)  DEFAULT CHARSET=utf8";
 
     //$sqlQueries[] = "alter table `ahc_recent_visitors` add COLUMN `ahc_city` varchar(230) NULL";
     //$sqlQueries[] = "alter table `ahc_recent_visitors` add COLUMN `ahc_region` varchar(230) NULL";
@@ -589,33 +781,6 @@ function ahcfree_update_tables() {
     return true;
 }
 
-function ahcfix_init(){
-	global $wpdb;
-	$sqlQueries = array();
-    if ( ahcfree_check_table_exists('ahc_visitors') === true && ahcfree_check_table_column_exists('ahc_visitors', 'vst_date') ) {
-        $sqlQueries[] = "ALTER TABLE `ahc_visitors` CHANGE `vst_date` `vst_date` DATETIME NOT NULL";
-    }
-
-    if ( ahcfree_check_table_exists('ahc_searching_visits') === true && ahcfree_check_table_column_exists('ahc_searching_visits', 'vtsh_date') ) {
-        $sqlQueries[] = "ALTER TABLE `ahc_searching_visits` CHANGE `vtsh_date` `vtsh_date` DATETIME NOT NULL";
-    }
-
-    $sqlQueries[] = "CREATE TABLE IF NOT EXISTS `ahc_online_users`
-			(
-			`id` INT(11) UNSIGNED NOT NULL AUTO_INCREMENT,
-			PRIMARY KEY(`id`),
-			`hit_ip_address` VARCHAR(50) NOT NULL,
-			`hit_page_id` VARCHAR(30) NOT NULL,
-			`date` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
-			) ENGINE=MyISAM DEFAULT CHARSET=utf8";
-	
-
-	if( count($sqlQueries)  ){
-	    foreach ($sqlQueries as $sql) {
-	        $wpdb->query($sql);
-	    }	
-	}
-}
 
 function ahcfree_add_settings() {
 
@@ -653,7 +818,7 @@ function ahcfree_create_database_tables() {
 			`hit_ip_address` VARCHAR(50) NOT NULL,
 			`hit_page_id` VARCHAR(30) NOT NULL,
 			`date` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
-			) ENGINE=MyISAM DEFAULT CHARSET=utf8";
+			)  DEFAULT CHARSET=utf8";
 	
     $sqlQueries[] = "CREATE TABLE IF NOT EXISTS `ahc_hits`
 			(
@@ -672,19 +837,19 @@ function ahcfree_create_database_tables() {
 			`bsr_id` INT(3) UNSIGNED NOT NULL,
 			`hit_date` DATE NOT NULL,
 			`hit_time` TIME NOT NULL
-			) ENGINE=MyISAM DEFAULT CHARSET=utf8";
+			)  DEFAULT CHARSET=utf8";
 
 
     $sqlQueries[] = "
 			CREATE TABLE  IF NOT EXISTS `ahc_settings` (
 			  `set_id` int(10) unsigned NOT NULL AUTO_INCREMENT,
-			  `set_hits_days` int(10) unsigned NOT NULL DEFAULT '30',
+			  `set_hits_days` int(10) unsigned NOT NULL DEFAULT '14',
 			  `set_ajax_check` int(10) unsigned NOT NULL DEFAULT '10',
 			  `set_ips` text DEFAULT NULL,
 			  `set_google_map` varchar(100) NOT NULL DEFAULT 'today_visitors',
 			  
 			  PRIMARY KEY (`set_id`)
-			) ENGINE=MyISAM DEFAULT CHARSET=utf8";
+			)  DEFAULT CHARSET=utf8";
 
 
 
@@ -697,7 +862,7 @@ function ahcfree_create_database_tables() {
 			`bsr_name` VARCHAR(100) NOT NULL,
 			`bsr_icon` VARCHAR(50),
 			`bsr_visits` INT(11) NOT NULL DEFAULT 0
-			) ENGINE=MyISAM DEFAULT CHARSET=utf8";
+			)  DEFAULT CHARSET=utf8";
 
     $sqlQueries[] = "CREATE TABLE IF NOT EXISTS `ahc_search_engines`
 			(
@@ -707,13 +872,13 @@ function ahcfree_create_database_tables() {
 			`srh_query_parameter` VARCHAR(10) NOT NULL,
 			`srh_icon` VARCHAR(50),
 			`srh_identifier` VARCHAR(50)
-			) ENGINE=MyISAM DEFAULT CHARSET=utf8";
+			)  DEFAULT CHARSET=utf8";
 
     $sqlQueries[] = "CREATE TABLE IF NOT EXISTS `ahc_search_engine_crawlers`
 			(
 			`bot_name` VARCHAR(50) NOT NULL,
 			`srh_id` INT(3) UNSIGNED NOT NULL
-			) ENGINE=MyISAM DEFAULT CHARSET=utf8";
+			)  DEFAULT CHARSET=utf8";
 
     $sqlQueries[] = "CREATE TABLE IF NOT EXISTS `ahc_countries`
 			(
@@ -725,7 +890,7 @@ function ahcfree_create_database_tables() {
 			`ctr_longitude` VARCHAR(30) NULL,
 			`ctr_visitors` INT(11) NOT NULL DEFAULT 0,
 			`ctr_visits` INT(11) NOT NULL DEFAULT 0
-			) ENGINE=MyISAM DEFAULT CHARSET=utf8";
+			)  DEFAULT CHARSET=utf8";
 
     $sqlQueries[] = "CREATE TABLE IF NOT EXISTS `ahc_visitors`
 			(
@@ -734,7 +899,7 @@ function ahcfree_create_database_tables() {
 			`vst_date` DATE NOT NULL,
 			`vst_visitors` INT(11) UNSIGNED NULL DEFAULT 0,
 			`vst_visits` INT(11) UNSIGNED NULL DEFAULT 0
-			) ENGINE=MyISAM DEFAULT CHARSET=utf8";
+			)  DEFAULT CHARSET=utf8";
 
     $sqlQueries[] = "ALTER TABLE `ahc_visitors` CHANGE `vst_date` `vst_date` DATETIME NOT NULL";
 
@@ -745,7 +910,7 @@ function ahcfree_create_database_tables() {
 			`vst_date` DATETIME NOT NULL,
 			`vst_visitors` INT(11) UNSIGNED NULL DEFAULT 0,
 			`vst_visits` INT(11) UNSIGNED NULL DEFAULT 0
-			) ENGINE=MyISAM DEFAULT CHARSET=utf8";
+			)  DEFAULT CHARSET=utf8";
 
 
     $sqlQueries[] = "CREATE TABLE IF NOT EXISTS `ahc_searching_visits`
@@ -755,7 +920,7 @@ function ahcfree_create_database_tables() {
 			`srh_id` INT(3) UNSIGNED NOT NULL,
 			`vtsh_date` DATE NOT NULL,
 			`vtsh_visits` INT(11) UNSIGNED NOT NULL DEFAULT 0
-			) ENGINE=MyISAM DEFAULT CHARSET=utf8";
+			)  DEFAULT CHARSET=utf8";
 
     $sqlQueries[] = "ALTER TABLE `ahc_searching_visits` CHANGE `vtsh_date` `vtsh_date` DATETIME NOT NULL";
 
@@ -765,7 +930,7 @@ function ahcfree_create_database_tables() {
 			PRIMARY KEY (`rfr_id`),
 			`rfr_site_name` VARCHAR(100) NOT NULL,
 			`rfr_visits` INT(11) UNSIGNED NULL DEFAULT 0
-			) ENGINE=MyISAM DEFAULT CHARSET=utf8";
+			)  DEFAULT CHARSET=utf8";
 
     $sqlQueries[] = "CREATE TABLE IF NOT EXISTS `ahc_recent_visitors`
 			(
@@ -778,7 +943,7 @@ function ahcfree_create_database_tables() {
 			`ctr_id` INT(5) UNSIGNED NULL,
 			`vtr_date` DATE NOT NULL,
 			`vtr_time` TIME NOT NULL
-			) ENGINE=MyISAM DEFAULT CHARSET=utf8";
+			)  DEFAULT CHARSET=utf8";
 
     $sqlQueries[] = "CREATE TABLE IF NOT EXISTS `ahc_keywords`
 			(
@@ -792,7 +957,7 @@ function ahcfree_create_database_tables() {
 			`bsr_id` INT(3) UNSIGNED NOT NULL,
 			`kwd_date` DATE NOT NULL,
 			`kwd_time` TIME NOT NULL
-			) ENGINE=MyISAM DEFAULT CHARSET=utf8";
+			)  DEFAULT CHARSET=utf8";
 
     $sqlQueries[] = "CREATE TABLE IF NOT EXISTS `ahc_title_traffic`
 			(
@@ -801,7 +966,7 @@ function ahcfree_create_database_tables() {
 			`til_page_id` VARCHAR(30) NOT NULL,
 			`til_page_title` VARCHAR(100),
 			`til_hits` INT(11) UNSIGNED NOT NULL
-			) ENGINE=MyISAM DEFAULT CHARSET=utf8";
+			)  DEFAULT CHARSET=utf8";
 
     $sqlQueries[] = "CREATE TABLE IF NOT EXISTS `ahc_visits_time`
 			(
@@ -811,7 +976,7 @@ function ahcfree_create_database_tables() {
 			`vtm_time_to` TIME NOT NULL,
 			`vtm_visitors` INT(11) UNSIGNED NOT NULL DEFAULT 0,
 			`vtm_visits` INT(11) UNSIGNED NOT NULL DEFAULT 0
-			) ENGINE=MyISAM DEFAULT CHARSET=utf8";
+			)  DEFAULT CHARSET=utf8";
 
 
     /* $sqlQueries[] = "alter table `ahc_recent_visitors` add COLUMN `ahc_city` varchar(230) NULL";
@@ -830,7 +995,7 @@ function ahcfree_create_database_tables() {
 
 //--------------------------------------------
 /**
- * Inserts countries into ahcfree_countroes table
+ * Inserts countries into ahc_countroes table
  *
  * @uses wpdb::insert()
  *
@@ -975,6 +1140,7 @@ function ahcfree_get_week_limits($date, $format = 'Y-m-d') {
     $custom_timezone = new DateTimeZone(ahcfree_get_timezone_string());
     $endingDay = new DateTime($date);
     $date = new DateTime($date);
+	/*
     switch ($date->format('w')) {
         case 0: // sun
             //$beginingDay->modify('-1 day');
@@ -1005,11 +1171,15 @@ function ahcfree_get_week_limits($date, $format = 'Y-m-d') {
             $beginingDay->modify('-5 day');
             $endingDay->modify('+1 day');
             break;
-    }
-	$day = date('w');
+    }*/
 	
-    $beginingDay->modify('-'.$day.' days');
-    $endingDay->modify('+'.(6-$day).' days');
+	$beginingDay->modify('-6 day');
+    //$endingDay->modify();
+	
+	$day = ahcfree_localtime('w');
+	
+    //$beginingDay->modify('-'.$day.' days');
+    //$endingDay->modify('+'.(6-$day).' days');
     return array(0 => $beginingDay->format($format), 1 => $endingDay->format($format));
 }
 
@@ -1023,7 +1193,7 @@ function ahcfree_get_summary_statistics() {
     $arr = array();
     $arr['today'] = ahcfree_get_visitors_visits_in_period('today');
     $arr['yesterday'] = ahcfree_get_visitors_visits_in_period('yesterday');
-    $arr['week'] = ahcfree_get_visitors_visits_in_period('week');
+    $arr['week'] = ahcfree_get_visitors_visits_in_period('week'); // last 7 days
     $arr['month'] = ahcfree_get_visitors_visits_in_period('month');
     $arr['year'] = ahcfree_get_visitors_visits_in_period('year');
     $arr['total'] = ahcfree_get_visitors_visits_in_period();
@@ -1044,15 +1214,27 @@ function ahcfree_get_visitors_visits_in_period($period = 'total') {
     global $wpdb;
     $custom_timezone_offset = ahcfree_get_current_timezone_offset();
     $custom_timezone = new DateTimeZone(ahcfree_get_timezone_string());
+//	echo AHCFREE_SERVER_CURRENT_TIMEZONE;
+
+	$current_date = new DateTime();
+    $current_date->setTimezone($custom_timezone);
+	
+	
     $date = new DateTime();
     $date->setTimezone($custom_timezone);
+	
+	
     $sql = "SELECT SUM(vst_visitors) AS vst_visitors, SUM(vst_visits) AS  vst_visits 
 			FROM `ahc_visitors` 
 			WHERE 1 = 1";
     $results = false;
     switch ($period) {
         case 'today':
-            $sql .= " AND DATE(CONVERT_TZ(vst_date, '" . AHCFREE_SERVER_CURRENT_TIMEZONE . "', '" . $custom_timezone_offset . "')) = '". date("Y-m-d") ."'";
+			
+			
+            $sql .= " AND DATE(CONVERT_TZ(vst_date, '" . AHCFREE_SERVER_CURRENT_TIMEZONE . "', '" . $custom_timezone_offset . "')) = '". ahcfree_localtime('Y-m-d') ."'";
+			
+			
             //$sql .= " AND DATE(vst_date) = DATE(NOW())";
             $results = $wpdb->get_results($sql, OBJECT);
             break;
@@ -1063,20 +1245,26 @@ function ahcfree_get_visitors_visits_in_period($period = 'total') {
             $results = $wpdb->get_results($wpdb->prepare($sql, $date->format('Y-m-d')), OBJECT);
             break;
 
-        case 'week':
+        case 'week': // last 7 days
             $limits = ahcfree_get_week_limits($date->format('Y-m-d'));
+			
             $sql .= " AND DATE(CONVERT_TZ(vst_date, '" . AHCFREE_SERVER_CURRENT_TIMEZONE . "', '" . $custom_timezone_offset . "')) >= %s AND DATE(CONVERT_TZ(vst_date, '" . AHCFREE_SERVER_CURRENT_TIMEZONE . "', '" . $custom_timezone_offset . "')) <= %s";
             $results = $wpdb->get_results($wpdb->prepare($sql, $limits[0], $limits[1]), OBJECT);
+			
             break;
 
         case 'month':
+			
             $sql .= " AND DATE(CONVERT_TZ(vst_date, '" . AHCFREE_SERVER_CURRENT_TIMEZONE . "', '" . $custom_timezone_offset . "')) >= %s AND DATE(CONVERT_TZ(vst_date, '" . AHCFREE_SERVER_CURRENT_TIMEZONE . "', '" . $custom_timezone_offset . "')) <= %s";
-            $results = $wpdb->get_results($wpdb->prepare($sql, $date->format('Y-m-01'), $date->format('Y-m-d')), OBJECT);
+            $results = $wpdb->get_results($wpdb->prepare($sql, $date->modify('-30 day')->format('Y-m-d'), $current_date->format('Y-m-d')), OBJECT);
+			
+			
             break;
 
         case 'year':
             $sql .= " AND DATE(CONVERT_TZ(vst_date, '" . AHCFREE_SERVER_CURRENT_TIMEZONE . "', '" . $custom_timezone_offset . "')) >= %s AND DATE(CONVERT_TZ(vst_date, '" . AHCFREE_SERVER_CURRENT_TIMEZONE . "', '" . $custom_timezone_offset . "')) <= %s";
-            $results = $wpdb->get_results($wpdb->prepare($sql, $date->format('Y-01-01'), $date->format('Y-12-31')), OBJECT);
+            //$results = $wpdb->get_results($wpdb->prepare($sql, $date->format('Y-01-01'), $date->format('Y-12-31')), OBJECT);
+			$results = $wpdb->get_results($wpdb->prepare($sql, $date->modify('-365 day')->format('Y-m-d'), $current_date->format('Y-m-d')), OBJECT);
             break;
 
         default:
@@ -1104,7 +1292,7 @@ function ahcfree_get_visitors_visits_in_period($period = 'total') {
  */
 function ahcfree_get_visitors_visits_by_date() {
     global $wpdb;
-    $lastDays = AHC_VISITORS_VISITS_LIMIT - 1;
+    $lastDays = AHCFREE_VISITORS_VISITS_LIMIT - 1;
     $response = array();
     $custom_timezone_offset = ahcfree_get_current_timezone_offset();
     $custom_timezone = new DateTimeZone(ahcfree_get_timezone_string());
@@ -1142,7 +1330,7 @@ function ahcfree_get_visitors_visits_by_date() {
 
 function ahcfree_get_visitors_by_date() {
     global $wpdb;
-    $lastDays = AHC_VISITORS_VISITS_LIMIT;
+    $lastDays = AHCFREE_VISITORS_VISITS_LIMIT;
     $response = array();
     $custom_timezone_offset = ahcfree_get_current_timezone_offset();
     $custom_timezone = new DateTimeZone(ahcfree_get_timezone_string());
@@ -1174,7 +1362,7 @@ function ahcfree_get_visitors_by_date() {
 
 function ahcfree_get_visits_by_date() {
     global $wpdb;
-    $lastDays = AHC_VISITORS_VISITS_LIMIT;
+    $lastDays = AHCFREE_VISITORS_VISITS_LIMIT;
     $response = array();
     $custom_timezone_offset = ahcfree_get_current_timezone_offset();
     $custom_timezone = new DateTimeZone(ahcfree_get_timezone_string());
@@ -1202,6 +1390,45 @@ function ahcfree_get_visits_by_date() {
     return '[' . $x . ']';
 }
 
+//--------------------------------------------
+/**
+ * Return visitors visits that came from search engine in a period from today 
+ *
+ * @uses wpdb::prepare()
+ * @uses wpdb::get_results()
+ *
+ * @return array
+ */
+
+
+
+
+function ahcfree_get_serch_visits_by_date() {
+    global $wpdb;
+    
+    $response = array();
+    $sql = "SELECT ase.srh_name, asv.vtsh_date, asv.srh_id, SUM(asv.vtsh_visits) as vtsh_visits FROM `ahc_searching_visits` asv, `ahc_search_engines` ase where asv.srh_id = ase.srh_id GROUP by asv.srh_id order by SUM(asv.vtsh_visits) DESC";
+
+
+    $results = $wpdb->get_results($sql, OBJECT);
+	
+
+    if ($results !== false) {
+		
+		$response['success'] = true;
+        $response['data']['dates'] = array();
+		
+		foreach ($results as $r) {
+			
+			$response['data']['search_engines'][$r->srh_name][] = $r->vtsh_visits;		
+
+		}  
+    } else {
+        $response['success'] = false;
+    }
+	
+    return $response;
+}
 
 
 //--------------------------------------------
@@ -1237,36 +1464,43 @@ function ahcfree_get_hits_search_engines_referers($period = 'total') {
     $custom_timezone = new DateTimeZone(ahcfree_get_timezone_string());
     $date = new DateTime();
     $date->setTimezone($custom_timezone);
-    $sql = "SELECT srh_id, vtsh_visits 
-			FROM `ahc_searching_visits`";
+    $sql = "SELECT ase.srh_name, asv.vtsh_date, asv.srh_id, SUM(asv.vtsh_visits) as vtsh_visits FROM `ahc_searching_visits` asv, `ahc_search_engines` ase where asv.srh_id = ase.srh_id ";
     $results = false;
     switch ($period) {
         case 'today':
-            $sql .= " WHERE DATE(CONVERT_TZ(vtsh_date, '" . AHCFREE_SERVER_CURRENT_TIMEZONE . "', '" . $custom_timezone_offset . "')) = DATE(CONVERT_TZ('". date('Y-m-d H:i:s') ."', '" . AHCFREE_SERVER_CURRENT_TIMEZONE . "', '" . $custom_timezone_offset . "'))";
+            $sql .= " AND DATE(CONVERT_TZ(asv.vtsh_date, '" . AHCFREE_SERVER_CURRENT_TIMEZONE . "', '" . $custom_timezone_offset . "')) = '". ahcfree_localtime('Y-m-d') ."'";
+			
             $results = $wpdb->get_results($sql, OBJECT);
             break;
 
         case 'yesterday':
             $date->modify('-1 day');
-            $sql .= " WHERE DATE(CONVERT_TZ(vtsh_date, '" . AHCFREE_SERVER_CURRENT_TIMEZONE . "', '" . $custom_timezone_offset . "')) = DATE(CONVERT_TZ(%s, '" . AHCFREE_SERVER_CURRENT_TIMEZONE . "', '" . $custom_timezone_offset . "'))";
+            $sql .= " AND DATE(CONVERT_TZ(asv.vtsh_date, '" . AHCFREE_SERVER_CURRENT_TIMEZONE . "', '" . $custom_timezone_offset . "')) = DATE(CONVERT_TZ(%s, '" . AHCFREE_SERVER_CURRENT_TIMEZONE . "', '" . $custom_timezone_offset . "'))";
             $results = $wpdb->get_results($wpdb->prepare($sql, $date->format('Y-m-d')), OBJECT);
             break;
 
         case 'week':
             $limits = ahcfree_get_week_limits($date->format('Y-m-d'));
-            $sql .= " WHERE DATE(CONVERT_TZ(vtsh_date, '" . AHCFREE_SERVER_CURRENT_TIMEZONE . "', '" . $custom_timezone_offset . "')) >= DATE(CONVERT_TZ(%s, '" . AHCFREE_SERVER_CURRENT_TIMEZONE . "', '" . $custom_timezone_offset . "')) AND DATE(CONVERT_TZ(vtsh_date, '" . AHCFREE_SERVER_CURRENT_TIMEZONE . "', '" . $custom_timezone_offset . "')) <= DATE(CONVERT_TZ(%s, '" . AHCFREE_SERVER_CURRENT_TIMEZONE . "', '" . $custom_timezone_offset . "'))";
+            $sql .= " AND DATE(CONVERT_TZ(asv.vtsh_date, '" . AHCFREE_SERVER_CURRENT_TIMEZONE . "', '" . $custom_timezone_offset . "')) >= DATE(CONVERT_TZ(%s, '" . AHCFREE_SERVER_CURRENT_TIMEZONE . "', '" . $custom_timezone_offset . "')) AND DATE(CONVERT_TZ(asv.vtsh_date, '" . AHCFREE_SERVER_CURRENT_TIMEZONE . "', '" . $custom_timezone_offset . "')) <= DATE(CONVERT_TZ(%s, '" . AHCFREE_SERVER_CURRENT_TIMEZONE . "', '" . $custom_timezone_offset . "'))";
             $results = $wpdb->get_results($wpdb->prepare($sql, $limits[0], $limits[1]), OBJECT);
             break;
 
         case 'month':
-            $sql .= " WHERE DATE(CONVERT_TZ(vtsh_date, '" . AHCFREE_SERVER_CURRENT_TIMEZONE . "', '" . $custom_timezone_offset . "')) >= DATE(CONVERT_TZ('" . $date->format('Y-m-01') . "', '" . AHCFREE_SERVER_CURRENT_TIMEZONE . "', '" . $custom_timezone_offset . "')) AND DATE(CONVERT_TZ(vtsh_date, '" . AHCFREE_SERVER_CURRENT_TIMEZONE . "', '" . $custom_timezone_offset . "')) <= DATE(CONVERT_TZ('" . $date->format('Y-m-t') . "', '" . AHCFREE_SERVER_CURRENT_TIMEZONE . "', '" . $custom_timezone_offset . "'))";
-            $results = $wpdb->get_results($wpdb->prepare($sql, $limits[0], $limits[1]), OBJECT);
+            $sql .= " AND DATE(CONVERT_TZ(asv.vtsh_date, '" . AHCFREE_SERVER_CURRENT_TIMEZONE . "', '" . $custom_timezone_offset . "')) >= DATE(CONVERT_TZ('" . $date->format('Y-m-01') . "', '" . AHCFREE_SERVER_CURRENT_TIMEZONE . "', '" . $custom_timezone_offset . "')) AND DATE(CONVERT_TZ(asv.vtsh_date, '" . AHCFREE_SERVER_CURRENT_TIMEZONE . "', '" . $custom_timezone_offset . "')) <= DATE(CONVERT_TZ('" . $date->format('Y-m-t') . "', '" . AHCFREE_SERVER_CURRENT_TIMEZONE . "', '" . $custom_timezone_offset . "'))";
+            $results = $wpdb->get_results($sql, $limits[0], $limits[1], OBJECT);
             break;
 
         case 'year':
-            $sql .= " WHERE DATE(CONVERT_TZ(vtsh_date, '" . AHCFREE_SERVER_CURRENT_TIMEZONE . "', '" . $custom_timezone_offset . "')) >= DATE(CONVERT_TZ(%s, '" . AHCFREE_SERVER_CURRENT_TIMEZONE . "', '" . $custom_timezone_offset . "')) AND DATE(CONVERT_TZ(vtsh_date, '" . AHCFREE_SERVER_CURRENT_TIMEZONE . "', '" . $custom_timezone_offset . "')) <= DATE(CONVERT_TZ(%s, '" . AHCFREE_SERVER_CURRENT_TIMEZONE . "', '" . $custom_timezone_offset . "'))";
+            $sql .= " AND DATE(CONVERT_TZ(asv.vtsh_date, '" . AHCFREE_SERVER_CURRENT_TIMEZONE . "', '" . $custom_timezone_offset . "')) >= DATE(CONVERT_TZ(%s, '" . AHCFREE_SERVER_CURRENT_TIMEZONE . "', '" . $custom_timezone_offset . "')) AND DATE(CONVERT_TZ(asv.vtsh_date, '" . AHCFREE_SERVER_CURRENT_TIMEZONE . "', '" . $custom_timezone_offset . "')) <= DATE(CONVERT_TZ(%s, '" . AHCFREE_SERVER_CURRENT_TIMEZONE . "', '" . $custom_timezone_offset . "'))";
             $results = $wpdb->get_results($wpdb->prepare($sql, $date->format('Y-01-01'), $date->format('Y-12-31')), OBJECT);
             break;
+			
+		case 'alltime':
+		
+		$sql .= " GROUP by asv.srh_id order by SUM(asv.vtsh_visits) DESC";
+		
+		$results = $wpdb->get_results($sql, OBJECT);
+		break;
 
         default:
     }
@@ -1274,7 +1508,8 @@ function ahcfree_get_hits_search_engines_referers($period = 'total') {
     $hitsReferers = array();
     if ($results !== false) {
         foreach ($results as $r) {
-            $hitsReferers[$r->srh_id] = $r->vtsh_visits;
+			
+            $hitsReferers[$r->srh_name] = $r->vtsh_visits;
         }
         return $hitsReferers;
     }
@@ -1340,43 +1575,6 @@ function ahcfree_get_browsers_hits_counts() {
 
 //--------------------------------------------
 /**
- * Return visitors visits that came from search engine in a period from today 
- *
- * @uses wpdb::prepare()
- * @uses wpdb::get_results()
- *
- * @return array
- */
-
- 
-function ahcfree_get_serch_visits_by_date() {
-    global $wpdb;
-	
-	$sql = "SELECT srh_name, sum(vtsh_visits) as vtsh_visits, ase.srh_id  FROM ahc_searching_visits asv, ahc_search_engines ase where asv.srh_id = ase.srh_id group by ase.srh_id";
-			
-			
- 
-    $results = $wpdb->get_results($sql, OBJECT);
-    $response = array();
-    if ($results !== false) {
-        $response['success'] = true;
-        $response['data'] = array();
-        $c = 0;
-        foreach ($results as $bsr) {
-            $response['data'][$c]['bsr_id'] = $bsr->srh_id;
-            $response['data'][$c]['bsr_name'] = $bsr->srh_name;
-            $response['data'][$c]['hits'] = $bsr->vtsh_visits;
-            $c++;
-        }
-    } else {
-        $response['success'] = false;
-    }
-	
-    return $response;
-}
-
-//--------------------------------------------
-/**
  * Retrieves top referring sites
  *
  * @uses wpdb::prepare()
@@ -1384,13 +1582,26 @@ function ahcfree_get_serch_visits_by_date() {
  *
  * @return mixed
  */
-function ahcfree_get_top_refering_sites() {
+function ahcfree_get_top_refering_sites($start='',$limit='') {
     global $wpdb;
-    $sql = "SELECT rfr_site_name, rfr_visits 
+    $limitCond="";
+    if($start!='' && $limit!='')
+    {
+			$sql = "SELECT rfr_site_name, rfr_visits 
 			FROM `ahc_refering_sites` 
-			ORDER BY rfr_visits DESC 
-			LIMIT %d OFFSET 0";
-    $results = $wpdb->get_results($wpdb->prepare($sql, AHCFREE_TOP_REFERING_SITES_LIMIT), OBJECT);
+			ORDER BY rfr_visits DESC LIMIT %d, %d ";
+			
+			$results = $wpdb->get_results($wpdb->prepare($sql, $start, $limit), OBJECT);
+	}else{
+			$sql = "SELECT rfr_site_name, rfr_visits 
+			FROM `ahc_refering_sites` 
+			ORDER BY rfr_visits DESC LIMIT 20 ";
+			$results = $wpdb->get_results($sql, OBJECT);
+	}
+	
+
+			
+	
     if ($results !== false) {
         $arr = array();
         $c = 0;
@@ -1414,34 +1625,80 @@ function ahcfree_get_top_refering_sites() {
  *
  * @return mixed
  */
-function ahcfree_get_top_countries( $limit = 0 ) {
+function ahcfree_get_top_countries( $limit = 0,$start='',$pagelimit='' ,$all='',$cnt=true) {
     global $wpdb;
     if( $limit == 0 ){
         $limit = AHCFREE_TOP_COUNTRIES_LIMIT;
     }
     
-    $sql = "SELECT ctr_name, ctr_internet_code, ctr_visitors, ctr_visits 
-			FROM `ahc_countries` WHERE ctr_visits > 0 
-			ORDER BY ctr_visitors DESC 
-			LIMIT %d OFFSET 0";
-
-    $results = $wpdb->get_results($wpdb->prepare($sql, $limit), OBJECT);
+    if($cnt==true)
+	{
+		$sql = "SELECT count(*) FROM `ahc_countries` WHERE ctr_visits > 0 ORDER BY ctr_visitors DESC";
+		$count = $wpdb->get_var($sql);
+		return $count;
+		
+	}
+		
+    $limitCond = "";
+    if($start !='' && $pagelimit!='')		
+    {
+		$limitCond = " LIMIT $start,$pagelimit";	
+	}
+	
+	
+	if($limit > 0 && $pagelimit == "" )
+	{
+		$sql = "SELECT ctr_name, ctr_internet_code, ctr_visitors, ctr_visits 
+		FROM `ahc_countries` WHERE ctr_visits > 0 
+		ORDER BY ctr_visitors DESC 
+		LIMIT %d OFFSET 0";
+	
+		$results = $wpdb->get_results($wpdb->prepare($sql, $limit), OBJECT);
+	}
+	else
+	{
+		$sql = "SELECT ctr_name, ctr_internet_code, ctr_visitors, ctr_visits 
+				FROM `ahc_countries` WHERE ctr_visits > 0 
+				ORDER BY ctr_visitors DESC $limitCond";
+		$results = $wpdb->get_results($sql, OBJECT);
+	}
+	
     $response = array();
     if ($results !== false) {
+		$new=array();
         $response['success'] = true;
         $response['data'] = array();
         $c = 0;
+        if($start=="")
+			$start = 0;
+        $rank=$start+1;
         foreach ($results as $ctr) {
+            $response['data'][$c]['rank'] = $rank;
+            $furl = plugins_url('/images/flags/' . strtolower( $ctr->ctr_internet_code) . '.png', AHCFREE_PLUGIN_MAIN_FILE);
+            $flag ='<img src="'.$furl.'" border="0" alt="'.$ctr->ctr_name.'" width="30" height="20" onerror="imgFlagError(this)" />';
+            $response['data'][$c]['flag'] = $flag;
             $response['data'][$c]['ctr_name'] = $ctr->ctr_name;
-            $response['data'][$c]['ctr_internet_code'] = $ctr->ctr_internet_code;
+            //$response['data'][$c]['ctr_internet_code'] = $ctr->ctr_internet_code;
             $response['data'][$c]['visitors'] = $ctr->ctr_visitors;
             $response['data'][$c]['visits'] = $ctr->ctr_visits;
+            
+            if($all==1)
+			{
+				$new[$c]['rank'] = $rank;
+				$new[$c]['ctr_name'] = $ctr->ctr_name;	
+				$new[$c]['visitors'] = $ctr->ctr_visitors;
+				$new[$c]['visits'] = $ctr->ctr_visits;
+			}
             $c++;
+            $rank++;
         }
     } else {
         $response['success'] = false;
     }
-    
+    if($all==1)
+	{
+		return $new;
+	}
     return $response;
 }
 
@@ -1454,28 +1711,126 @@ function ahcfree_get_top_countries( $limit = 0 ) {
  *
  * @return mixed
  */
-function ahcfree_get_vsitors_by_country() {
+function ahcfree_get_vsitors_by_country($all,$cnt=true,$start='',$limit='',$fdt='',$tdt='') {
     global $wpdb;
     $custom_timezone_offset = ahcfree_get_current_timezone_offset();
-    $sql = "select tot.ctr_name, tot.ctr_internet_code, tot.total from (SELECT c.ctr_name, c.ctr_internet_code, count(1) as total
- FROM ahc_recent_visitors v, ahc_countries c  where v.ctr_id = c.ctr_id and  DATE(CONVERT_TZ(vtr_date,'" . AHCFREE_SERVER_CURRENT_TIMEZONE . "','" . $custom_timezone_offset . "')) = DATE(CONVERT_TZ(NOW(),'" . AHCFREE_SERVER_CURRENT_TIMEZONE . "','" . $custom_timezone_offset . "'))  group by ctr_name) as tot order by tot.total desc";
-
-    $results = $wpdb->get_results($wpdb->prepare($sql, AHCFREE_TOP_COUNTRIES_LIMIT), OBJECT);
+    $vtr_date = "CONVERT_TZ(concat(vtr_date,' ',vtr_time), '" . AHCFREE_SERVER_CURRENT_TIMEZONE . "', '" . $custom_timezone_offset . "')";
+    $cond="";
+    if(isset($_POST['t_from_dt']) && $_POST['t_from_dt']!='' && isset($_POST['t_to_dt']) && $_POST['t_to_dt']!='' && isset($_POST['section']) && $_POST['section']=="traffic_index_country")
+    {
+		$fdt = $_POST['t_from_dt'];
+		$tdt = $_POST['t_to_dt'];
+	}
+	else if(isset($_POST['t_from_dt']) && $_POST['t_from_dt']!='' && isset($_POST['section']) && $_POST['section']=="traffic_index_country")
+    {
+		$fdt = $_POST['t_from_dt'];
+		$fromdt = ahcfree_getFormattedDate($_POST['t_from_dt'],'yymmdd');
+		$cond =" and vtr_date ='$fromdt'";
+	}
+	
+	if($fdt!='' && $tdt!='')
+	{
+		$fromdt = ahcfree_getFormattedDate($fdt,'yymmdd');
+		$todt = ahcfree_getFormattedDate($tdt,'yymmdd');
+		$cond = "and (DATE($vtr_date) between '".$fromdt."' and '$todt')";
+		//$cond =" and (vtr_date between '$fromdt' and '$todt')";		
+	}
+	else if($fdt!='')
+	{
+		$fromdt = ahcfree_getFormattedDate($fdt,'yymmdd');
+		$cond = "and DATE($vtr_date) = '".$fromdt."'";
+		//$cond =" and vtr_date ='$fromdt'";
+	}
+	else
+	{
+		$cond ="and DATE(CONVERT_TZ(concat(vtr_date,' ',vtr_time),'" . AHCFREE_SERVER_CURRENT_TIMEZONE . "','" . $custom_timezone_offset . "')) = '". ahcfree_localtime('Y-m-d') ."'";
+	}
+	
+	if($cnt==true)
+	{
+		/*$sql = "select tot.ctr_name, tot.ctr_internet_code, tot.total from (SELECT c.ctr_name, c.ctr_internet_code, count(1) as total FROM ahc_recent_visitors v, ahc_countries c  where v.ctr_id = c.ctr_id  $cond group by ctr_name) as tot order by tot.total desc";	
+		$results = $wpdb->get_results($sql, OBJECT);*/
+		$sql = "select count(*) as cnt from (SELECT c.ctr_name, c.ctr_internet_code, count(1) as total FROM ahc_recent_visitors v, ahc_countries c  where v.ctr_id = c.ctr_id  $cond group by ctr_name ) as tot order by tot.total desc";	
+		
+		return $wpdb->get_var($sql);
+	}
+	
+	$limitCond="";
+	if($start!='' && $limit!='')
+	{
+		 $limitCond=" limit $start,$limit";
+		
+	}
+	if($all==1)
+	{
+		$limitCond = "";
+	}
+	
+	$sql = "select tot.ctr_name, tot.ctr_internet_code, tot.total from (SELECT c.ctr_name, c.ctr_internet_code, count(1) as total FROM ahc_recent_visitors v, ahc_countries c  where v.ctr_id = c.ctr_id  $cond group by ctr_name ) as tot order by tot.total desc $limitCond";
+	$results = $wpdb->get_results($sql, OBJECT);
+	//echo $sql;
     if ($results !== false) {
         $arr = array();
+        $new = array();
         $c = 0;
+        if($start=="")
+			$start = 0;
+        $no =$start+1;
+        $sum=0;
         foreach ($results as $ctr) {
-            if ($ctr->total > 1) {
+			
+            /*if ($ctr->total > 1) {*/
+				$imgurl = plugins_url('/images/flags/' . strtolower($ctr->ctr_internet_code) . '.png', AHCFREE_PLUGIN_MAIN_FILE);
+                $arr[$c]['no'] = $no;                
+                $arr[$c]['country'] ='<img src="'.$imgurl.'" border="0" alt="'.$ctr->ctr_name.'" width="30" height="20" onerror="imgFlagError(this)" />';
                 $arr[$c]['ctr_name'] = $ctr->ctr_name;
                 $arr[$c]['ctr_internet_code'] = $ctr->ctr_internet_code;
                 $arr[$c]['total'] = $ctr->total;
-            } else {
-                $arr[9999]['ctr_name'] = 'others';
-                $arr[9999]['ctr_internet_code'] = 'XX';
-                $arr[9999]['total'] += 1;
-            }
-            $c++;
+                
+                if($all==1)
+				{
+					$new[$c]['no'] =$no;	
+					$new[$c]['ctr_name'] = $ctr->ctr_name;
+					$new[$c]['total'] = $ctr->total;
+				}
+		
+                $c++;
+				$no++;
+				
+				
+            /*} else {
+				
+                $sum += 1;
+            }*/
+            
+            
         }
+        
+        if($sum>0)
+        {
+			$k = count($arr);
+			$arr[$k]['no'] =$no;
+			$imgurl = plugins_url('/images/flags/xx.png', AHCFREE_PLUGIN_MAIN_FILE);
+			$arr[$k]['country'] = '<img src="'.$imgurl.'" border="0" alt="'.$ctr->ctr_name.'" width="30" height="20" onerror="imgFlagError(this)" />';
+			$arr[$k]['ctr_name'] = 'others';
+			$arr[$k]['ctr_internet_code'] = 'XX';
+			$arr[$k]['total'] = $sum;
+			
+			if($all==1)
+			{
+				$new[$k]['no'] =$no;
+				$new[$k]['ctr_name'] = 'others';
+				$new[$k]['total'] = $sum;
+			}
+			
+		}
+		if($all==1)
+		{
+			return $new;
+		}
+		
+		
+        
         return $arr;
     } else {
         return false;
@@ -1491,50 +1846,135 @@ function ahcfree_get_vsitors_by_country() {
  *
  * @return mixed
  */
-function ahcfree_get_recent_visitors() {
+ 
+function ahcfree_get_recent_visitors($all,$cnt=true,$start='',$limit='',$fdt='',$tdt='',$ip='') {
     global $wpdb, $_SERVER;
+    $cond="";
+    $cond1="";
+    $ahcfree_save_ips = get_option('ahcfree_save_ips_opn');
+    
+    if(isset($_POST['r_from_dt']) && $_POST['r_from_dt']!='' && isset($_POST['r_to_dt']) && $_POST['r_to_dt']!='' && isset($_POST['section']) && $_POST['section']=='recent_visitor_by_ip') 
+    { 
+		$fdt = $_POST['r_from_dt'];
+		$tdt = $_POST['r_to_dt'];
+	}
+	else if(isset($_POST['r_from_dt']) && $_POST['r_from_dt']!='') 
+    { 
+		$fdt = $_POST['r_from_dt'];
+		
+	}
+	if(isset($_POST['ip_addr']) && $_POST['ip_addr']!='' && isset($_POST['section']) && $_POST['section']=='recent_visitor_by_ip')
+	{
+		$ip =$_POST['ip_addr']; 	
+	}
+    
+    if($ip!='')
+    {
+		$cond .=" and vtr_ip_address='".$ip."'";
+		$cond1 .=" and vtr_ip_address='".$ip."'";
+	}
+     
+    if($fdt!='' && $tdt!='')
+    {
+		$fromdt = ahcfree_getFormattedDate($fdt,'yymmdd');
+		$todt = ahcfree_getFormattedDate($tdt,'yymmdd');
+		$cond .=" having (dt between '$fromdt' and '$todt')";	
+		$cond1 .=" and (vtr_date between '$fromdt' and '$todt')";	
+	}
+	else if($fdt!='' && $tdt='')
+    {
+		$fromdt = ahcfree_getFormattedDate($fdt,'yymmdd');
+		$cond .=" and dt ='$fromdt'";
+		$cond1 .=" and dt ='$fromdt'";
+	}
+	
     $custom_timezone_offset = ahcfree_get_current_timezone_offset();
-    $sql_query = "SELECT v.vtr_id, v.vtr_ip_address, v.vtr_referer, DATE_FORMAT(CONVERT_TZ(CONCAT_WS(' ',v.vtr_date,v.vtr_time),'" . AHCFREE_SERVER_CURRENT_TIMEZONE . "','" . $custom_timezone_offset . "'), '%Y-%m-%d') as vtr_date, DATE_FORMAT(CONVERT_TZ(CONCAT_WS(' ',v.vtr_date,v.vtr_time),'" . AHCFREE_SERVER_CURRENT_TIMEZONE . "','" . $custom_timezone_offset . "'), '%H:%i:%s') as vtr_time, v.ahc_city, v.ahc_region,
-			c.ctr_name, c.ctr_internet_code, b.bsr_name, b.bsr_icon 
-			FROM `ahc_recent_visitors` AS v 
-			LEFT JOIN `ahc_countries` AS c ON v.ctr_id = c.ctr_id 
-			LEFT JOIN `ahc_browsers` AS b ON v.bsr_id = b.bsr_id 
-			WHERE v.vtr_ip_address NOT LIKE 'UNKNOWN%%' 
-			ORDER BY v.vtr_id DESC 
-			LIMIT " . AHC_RECENT_VISITORS_LIMIT . " OFFSET 0";
-
-    /* $sql_query = "SELECT v.vtr_id, v.vtr_ip_address, v.vtr_referer, DATE_FORMAT(CONVERT_TZ(v.vtr_date,'" . AHCFREE_SERVER_CURRENT_TIMEZONE . "','" . $custom_timezone_offset . "'), '%Y-%m-%d') as vtr_date, DATE_FORMAT(CONVERT_TZ(v.vtr_time,'" . AHCFREE_SERVER_CURRENT_TIMEZONE . "','" . $custom_timezone_offset . "'), '%H:%i:%s') as vtr_time, v.ahc_city, v.ahc_region,
-      c.ctr_name, c.ctr_internet_code, b.bsr_name, b.bsr_icon
-      FROM `ahc_recent_visitors` AS v
-      LEFT JOIN `ahc_countries` AS c ON v.ctr_id = c.ctr_id
-      LEFT JOIN `ahc_browsers` AS b ON v.bsr_id = b.bsr_id
-      WHERE v.vtr_ip_address NOT LIKE 'UNKNOWN%%'
-      ORDER BY v.vtr_id DESC
-      LIMIT " . AHC_RECENT_VISITORS_LIMIT . " OFFSET 0"; */
-
+    if($cnt==true)
+	{
+		$sql_query = "SELECT count(*) from (Select DATE_FORMAT(CONVERT_TZ(CONCAT_WS(' ',v.vtr_date,v.vtr_time),'" . AHCFREE_SERVER_CURRENT_TIMEZONE . "','" . $custom_timezone_offset . "'), '%Y-%m-%d') as dt FROM `ahc_recent_visitors` AS v LEFT JOIN `ahc_countries` AS c ON v.ctr_id = c.ctr_id LEFT JOIN `ahc_browsers` AS b ON v.bsr_id = b.bsr_id WHERE 1=1 and v.vtr_ip_address NOT LIKE 'UNKNOWN%%' $cond  ORDER BY v.vtr_id DESC) as res";
+		$count = $wpdb->get_var($sql_query);	
+		return $count;
+	}
+		
+	$limitCond="";	
+	if($start !='' && $limit!='')		
+    {
+		$limitCond =" LIMIT $start, $limit";
+	}
+	
+	if($all==1)
+	{
+		$limitCond="";
+	}
+			
+	$sql_query = "SELECT v.vtr_id, v.vtr_ip_address, v.vtr_referer, DATE_FORMAT(CONVERT_TZ(CONCAT_WS(' ',v.vtr_date,v.vtr_time),'" . AHCFREE_SERVER_CURRENT_TIMEZONE . "','" . $custom_timezone_offset . "'), '%Y-%m-%d') as dt ,DATE_FORMAT(CONVERT_TZ(CONCAT_WS(' ',v.vtr_date,v.vtr_time),'" . AHCFREE_SERVER_CURRENT_TIMEZONE . "','" . $custom_timezone_offset . "'), '%Y-%m-%d') as vtr_date, DATE_FORMAT(CONVERT_TZ(CONCAT_WS(' ',v.vtr_date,v.vtr_time),'" . AHCFREE_SERVER_CURRENT_TIMEZONE . "','" . $custom_timezone_offset . "'), '%H:%i:%s') as vtr_time, v.ahc_city, v.ahc_region,
+		c.ctr_name, c.ctr_internet_code, b.bsr_name, b.bsr_icon 
+		FROM `ahc_recent_visitors` AS v 
+		LEFT JOIN `ahc_countries` AS c ON v.ctr_id = c.ctr_id 
+		LEFT JOIN `ahc_browsers` AS b ON v.bsr_id = b.bsr_id 
+		WHERE 1=1 and v.vtr_ip_address NOT LIKE 'UNKNOWN%%' $cond  
+		ORDER BY v.vtr_id DESC $limitCond";
+	
     $results = $wpdb->get_results($sql_query);
+    
     if ($results !== false) {
         $arr = array();
+        $new = array();
         $c = 0;
         if (is_array($results)) {
             foreach ($results as $hit) {
                 if (strlen($hit->vtr_ip_address) < 17) {
+					$visitDate = new DateTime($hit->vtr_date. ' ' . $hit->vtr_time);
+					
                     $arr[$c]['hit_id'] = $hit->vtr_id;
-                    $arr[$c]['hit_ip_address'] = $hit->vtr_ip_address;
-                    $arr[$c]['hit_referer'] = (parse_url($hit->vtr_referer, PHP_URL_HOST) == $_SERVER['SERVER_NAME']) ? '' : rawurldecode($hit->vtr_referer);
+                    $hit_referer = (parse_url($hit->vtr_referer, PHP_URL_HOST) == $_SERVER['SERVER_NAME']) ? '' : rawurldecode($hit->vtr_referer);
+                    $hitip = (!empty($hit->hit_referer) ? '<a href="'.$hit_referer.'" target="_blank"><img src="'.plugins_url('/images/openW.jpg', AHCFREE_PLUGIN_MAIN_FILE).'" title="'.ahc_view_referer.'"></a>' : '');
+                    $arr[$c]['hit_ip_address'] = $hit->vtr_ip_address ."&nbsp;". $hitip;
+                    $img="";
+                    if ( $hit->ctr_internet_code != '') 
+                    {
+                        $imgurl = plugins_url('/images/flags/' . strtolower($hit->ctr_internet_code) . '.png', AHCFREE_PLUGIN_MAIN_FILE);
+                        $img = "<img src='".$imgurl."' border='0' width='22' height='18' title='".$hit->ctr_name."' onerror='imgFlagError(this)' />&nbsp;";
+                    }
+                    
+                   $bimgurl = plugins_url('/images/browsers/' . $hit->bsr_icon, AHCFREE_PLUGIN_MAIN_FILE);
+                  // $bimg = '<img src="'.$bimgurl.'" border="0" width="20" height="20" title="'.$hit->bsr_name.'" />&nbsp;';
                     $arr[$c]['hit_date'] = $hit->vtr_date;
                     $arr[$c]['hit_time'] = $hit->vtr_time;
-                    $arr[$c]['ctr_name'] = $hit->ctr_name;
+                    
                     $arr[$c]['ctr_internet_code'] = $hit->ctr_internet_code;
-                    $arr[$c]['bsr_name'] = $hit->bsr_name;
+                    $arr[$c]['bsr_name'] =  $bimg.$hit->bsr_name;
                     $arr[$c]['bsr_icon'] = $hit->bsr_icon;
-                    $arr[$c]['ahc_city'] = $hit->ahc_city;
-                    $arr[$c]['ahc_region'] = $hit->ahc_region;
-
+                    
+                    if (strpos($hit->ahc_region, '}')) {
+						$arr[$c]['ahc_region'] = "-";
+					} else {
+						$arr[$c]['ahc_region'] = $hit->ahc_region;
+					}
+					
+					if (strpos($hit->ahc_city, 'charset')) {
+						$arr[$c]['ahc_city']='-';
+					} else {
+						$arr[$c]['ahc_city'] =  $hit->ahc_city;
+					}
+                    
+					$arr[$c]['ctr_name'] = $img.$hit->ctr_name.", ".$hit->ahc_city.", ".$hit->ahc_region;
+					
+                    $arr[$c]['time'] = $visitDate->format('d M Y @ h:i a');
+                    
+                    if($all==1)
+                    {
+						$new[$c]['hit_ip_address'] = $hit->vtr_ip_address;
+						$new[$c]['ctr_name'] = $hit->ctr_name.", ".$hit->ahc_city.", ".$hit->ahc_region;
+						$new[$c]['time'] = $visitDate->format('d M Y @ h:i a');
+					}
+	
                     $c++;
                 }
             }
         }
+        if($all==1)
+			return $new;
         return $arr;
     } else {
         return false;
@@ -1550,23 +1990,65 @@ function ahcfree_get_recent_visitors() {
  *
  * @return mixed
  */
-function ahcfree_get_latest_search_key_words_used() {
+function ahcfree_get_latest_search_key_words_used($all,$cnt=true,$start='',$limit='',$fdt='',$tdt='') {
     global $wpdb;
     $custom_timezone_offset = ahcfree_get_current_timezone_offset();
-    $sql = "SELECT k.kwd_ip_address, k.kwd_referer, k.kwd_keywords, CONVERT_TZ(CONCAT_WS(' ',k.kwd_date,k.kwd_time),'" . AHCFREE_SERVER_CURRENT_TIMEZONE . "','" . $custom_timezone_offset . "') as kwd_date, CONVERT_TZ(k.kwd_time,'" . AHCFREE_SERVER_CURRENT_TIMEZONE . "','" . $custom_timezone_offset . "') as kwd_time, k.ctr_id, 
-			c.ctr_name, c.ctr_internet_code, b.bsr_name, b.bsr_icon, s.srh_name, s.srh_icon 
-			FROM `ahc_keywords` AS k 
-			LEFT JOIN `ahc_countries` AS c ON k.ctr_id = c.ctr_id 
-			JOIN `ahc_browsers` AS b ON k.bsr_id = b.bsr_id 
-			JOIN `ahc_search_engines` AS s on k.srh_id = s.srh_id 
-			WHERE k.kwd_ip_address != 'UNKNOWN' 
-			ORDER BY k.kwd_date DESC, k.kwd_time DESC 
-			LIMIT %d OFFSET 0";
-
-    $results = $wpdb->get_results($wpdb->prepare($sql, AHCFREE_RECENT_KEYWORDS_LIMIT), OBJECT);
+	$cond="";
+	$cond1="";
+	
+	if(isset($_POST['from_dt']) && $_POST['from_dt']!='' && isset($_POST['to_dt']) && $_POST['to_dt']!='' && isset($_POST['section']) && $_POST['section']=="lastest_search") 
+    { 
+		$fdt = $_POST['from_dt'];
+		$tdt = $_POST['to_dt'];	 
+	} 
+	
+	if($fdt!='' && $tdt!='')
+    {
+		$fromdt = ahcfree_getFormattedDate($fdt,'yymmdd');
+		$todt = ahcfree_getFormattedDate($tdt,'yymmdd');
+		//$cond =" and (k.kwd_date between '$fromdt' and '$todt')";	
+		$cond =" having (dt between '$fromdt' and '$todt')";		
+		$cond1 =" and (kwd_date between '$fromdt' and '$todt')";		
+	}
+	
+	if($cnt==true)
+	{
+		$sql = "SELECT count(*) FROM `ahc_keywords` AS k LEFT JOIN `ahc_countries` AS c ON k.ctr_id = c.ctr_id JOIN `ahc_browsers` AS b ON k.bsr_id = b.bsr_id JOIN `ahc_search_engines` AS s on k.srh_id = s.srh_id WHERE k.kwd_ip_address != 'UNKNOWN' and k.kwd_keywords !='amazon' and c.ctr_id IS NOT NULL $cond1 ORDER BY k.kwd_date DESC, k.kwd_time DESC ";	
+		$count = $wpdb->get_var($sql);	
+		return $count;
+	}
+		
+	$limitCond="";	
+	if($start !='' && $limit!='')		
+    {
+		$limitCond =" LIMIT $start, $limit";
+	}
+	
+	if($all==1)
+	{
+		$limitCond="";
+	}
+	
+	$sql = "SELECT  k.kwd_date as dt,k.kwd_ip_address, k.kwd_referer, k.kwd_keywords, CONVERT_TZ(CONCAT_WS(' ',k.kwd_date,k.kwd_time),'" . AHCFREE_SERVER_CURRENT_TIMEZONE . "','" . $custom_timezone_offset . "') as kwd_date, CONVERT_TZ(k.kwd_time,'" . AHCFREE_SERVER_CURRENT_TIMEZONE . "','" . $custom_timezone_offset . "') as kwd_time, k.ctr_id, 
+		c.ctr_name, c.ctr_internet_code, b.bsr_name, b.bsr_icon, s.srh_name, s.srh_icon 
+		FROM `ahc_keywords` AS k 
+		LEFT JOIN `ahc_countries` AS c ON k.ctr_id = c.ctr_id 
+		JOIN `ahc_browsers` AS b ON k.bsr_id = b.bsr_id 
+		JOIN `ahc_search_engines` AS s on k.srh_id = s.srh_id 
+		WHERE k.kwd_ip_address != 'UNKNOWN' and k.kwd_keywords !='amazon' and c.ctr_id IS NOT NULL $cond
+		ORDER BY k.kwd_date DESC, k.kwd_time DESC $limitCond";
+		$results = $wpdb->get_results($sql, OBJECT);
+	
     if ($results !== false) {
         $arr = array();
+        $new = array();
         $c = 0;
+        $custom_timezone_offset = ahcfree_get_current_timezone_offset();
+        $custom_timezone_string = ahcfree_get_timezone_string();
+		$ahcfree_save_ips = get_option('ahcfree_save_ips_opn');
+		if ($custom_timezone_string) {
+			$custom_timezone = new DateTimeZone(ahcfree_get_timezone_string());
+		}
         foreach ($results as $re) {
 
             $arr[$c]['hit_referer'] = rawurldecode($re->kwd_referer);
@@ -1580,8 +2062,39 @@ function ahcfree_get_latest_search_key_words_used() {
             $arr[$c]['bsr_icon'] = $re->bsr_icon;
             $arr[$c]['srh_name'] = $re->srh_name;
             $arr[$c]['srh_icon'] = $re->srh_icon;
+            
+            $img='<span>';
+            if ($re->ctr_internet_code != '') { 
+				$imgurl = plugins_url('/images/flags/' . strtolower( $re->ctr_internet_code) . '.png', AHCFREE_PLUGIN_MAIN_FILE); 
+				$img .= '<img src="'.$imgurl.'" border="0" width="22" height="18" title="'.$re->ctr_name.'" onerror="imgFlagError(this)" />';
+			}
+			$img.='</span>';
+			$eurl=plugins_url('/images/search_engines/' . $re->srh_icon, AHCFREE_PLUGIN_MAIN_FILE);
+			$img.='<span><img src="'.$eurl.'" border="0" width="22" height="22" title="'.$re->srh_name.'" /></span>';
+			
+			$burl=plugins_url('/images/browsers/' . $re->bsr_icon, AHCFREE_PLUGIN_MAIN_FILE);
+			$img.='<span><img src="'.$burl.'" border="0" width="20" height="20" title="'.$re->bsr_name.'" /></span>';
+			
+            $arr[$c]['img']=$img;
+            $arr[$c]['csb']=$re->ctr_name."/".$re->srh_name."/".$re->bsr_name;
+			
+			$arr[$c]['keyword'] = '<span class="searchKeyWords"><a href="'.rawurldecode($re->kwd_referer).'" target="_blank">'.$re->kwd_keywords.'</a></span>';
+			
+			$visitDate = new DateTime($re->kwd_date);
+			$visitDate->setTimezone($custom_timezone);	
+			//$arr[$c]['dt'] = '<span class="visitDateTime">'.$visitDate->format('d/m/Y').'</span>';
+			$arr[$c]['dt'] = $visitDate->format('d/m/Y');
+			
+			if($all==1)
+			{
+				$new[$c]['csb']=$re->ctr_name."/".$re->srh_name."/".$re->bsr_name;
+				$new[$c]['keyword'] = $re->kwd_keywords;
+				$new[$c]['dt'] = $visitDate->format('d/m/Y');
+			}	
             $c++;
         }
+        if($all==1)
+			return $new;
         return $arr;
     } else {
         return false;
@@ -1595,9 +2108,9 @@ function ahcfree_get_latest_search_key_words_used() {
  * @return boolean
  */
 function ahcfree_is_login_page() {
-    global $Globalsahcfree;
+    global $GlobalsAHC;
 
-    return in_array($Globalsahcfree['pagenow'], array('wp-login.php', 'wp-register.php'));
+    return in_array($GlobalsAHC['pagenow'], array('wp-login.php', 'wp-register.php'));
 }
 
 //--------------------------------------------
@@ -1608,18 +2121,54 @@ function ahcfree_is_login_page() {
  *
  * @return array
  */
-function ahcfree_get_today_visitors_for_map() {
+function ahcfree_get_today_visitors_for_map($map_status = '') {
     global $wpdb;
-    $sql = "SELECT hits.visitors, hits.ctr_id, 
-			c.ctr_name, c.ctr_internet_code, c.ctr_latitude, c.ctr_longitude FROM (
-			SELECT COUNT(v.visitor) AS visitors, v.ctr_id FROM (
-			SELECT ctr_id, 1 AS visitor FROM `ahc_hits`
-			WHERE ctr_id IS NOT NULL AND hit_ip_address NOT LIKE 'UNKNOWN%'
-			GROUP BY hit_ip_address 
-			) AS v 
-			GROUP BY ctr_id) AS hits 
-			JOIN `ahc_countries` AS c ON hits.ctr_id = c.ctr_id 
-			WHERE c.ctr_latitude IS NOT NULL AND c.ctr_latitude <> 0 AND c.ctr_longitude IS NOT NULL AND c.ctr_longitude <> 0";
+	$whr = '';
+	
+	$custom_timezone_offset = ahcfree_get_current_timezone_offset();
+	
+	$current_month = ahcfree_localtime("m");
+	$current_year = ahcfree_localtime("Y");
+	$past_year = ahcfree_localtime("Y")-1;
+	$past_month = date('m', strtotime('last month'));
+	
+		
+	if($map_status == 'this_month')
+	{
+		$whr = " and month(CONVERT_TZ(concat(vtr_date, ' ', vtr_time),'+00:00','+02:00')) = ".$current_month." and year(CONVERT_TZ(concat(vtr_date, ' ', vtr_time),'+00:00','+02:00')) =  ".$current_year; 
+	}else if($map_status == 'past_month')
+	{
+		$whr = " and month(CONVERT_TZ(concat(vtr_date, ' ', vtr_time),'+00:00','+02:00')) = ".$past_month." and year(CONVERT_TZ(concat(vtr_date, ' ', vtr_time),'+00:00','+02:00')) =  ".$past_year;  
+	}else{
+		$whr = " and DATE(CONVERT_TZ(concat(vtr_date, ' ', vtr_time),'" . AHCFREE_SERVER_CURRENT_TIMEZONE . "','" . $custom_timezone_offset . "')) = '".ahcfree_localtime("Y-m-d")."'";
+	}
+	
+	$sql = "select count(vtr_id) as visitors, c.* from `ahc_recent_visitors` recent, `ahc_countries` c where recent.ctr_id = c.ctr_id 
+			and c.ctr_latitude IS NOT NULL AND c.ctr_latitude <> 0 AND c.ctr_longitude IS NOT NULL AND c.ctr_longitude <> 0 ".$whr." GROUP by ctr_id";
+	
+	
+    $results = $wpdb->get_results($sql, OBJECT);
+    $response = array();
+    if ($results !== false) {
+        $response['success'] = true;
+        $response['data'] = array();
+        if (is_array($results) && isset($results[0]->visitors) && !empty($results[0]->visitors)) {
+            foreach ($results as $r) {
+                $response['data'][$r->ctr_id]['visitors'] = $r->visitors;
+                $response['data'][$r->ctr_id]['ctr_name'] = $r->ctr_name;
+                $response['data'][$r->ctr_id]['ctr_internet_code'] = $r->ctr_internet_code;
+                $response['data'][$r->ctr_id]['ctr_latitude'] = $r->ctr_latitude;
+                $response['data'][$r->ctr_id]['ctr_longitude'] = $r->ctr_longitude;
+            }
+        }
+    } else {
+        $response['success'] = false;
+    }
+    return $response;
+}
+function ahcfree_get_all_visitors_for_map() {
+    global $wpdb;
+    $sql = "SELECT c.`ctr_visitors` as visitors, c.ctr_id, c.ctr_name, c.ctr_internet_code, c.ctr_latitude, c.ctr_longitude from `ahc_countries` c where c.ctr_latitude IS NOT NULL AND c.ctr_latitude <> 0 AND c.ctr_longitude IS NOT NULL AND c.ctr_longitude <> 0 group by `ctr_name` ORDER BY ctr_visitors desc LIMIT 10";
 
     $results = $wpdb->get_results($sql, OBJECT);
     $response = array();
@@ -1655,7 +2204,7 @@ function ahcfree_get_online_visitors_for_map() {
 			c.ctr_name, c.ctr_internet_code, c.ctr_latitude, c.ctr_longitude FROM (
 			SELECT COUNT(v.visitor) AS visitors, v.ctr_id FROM (
 			SELECT ctr_id, 1 AS visitor FROM `ahc_hits`
-			WHERE ctr_id IS NOT NULL AND hit_ip_address NOT LIKE 'UNKNOWN%' and hit_date = DATE( CONVERT_TZ( '". date("Y-m-d H:i:s") ."' ,'" . AHCFREE_SERVER_CURRENT_TIMEZONE . "','" . $custom_timezone_offset . "') ) and TIME( CONVERT_TZ(hit_time,'" . AHCFREE_SERVER_CURRENT_TIMEZONE . "','" . $custom_timezone_offset . "') ) between TIME(CONVERT_TZ('". date("Y-m-d H:i:s") ."','" . AHCFREE_SERVER_CURRENT_TIMEZONE . "','" . $custom_timezone_offset . "') - INTERVAL 60 SECOND) and TIME( CONVERT_TZ('". date("Y-m-d H:i:s") ."','" . AHCFREE_SERVER_CURRENT_TIMEZONE . "','" . $custom_timezone_offset . "') )
+			WHERE ctr_id IS NOT NULL AND hit_ip_address NOT LIKE 'UNKNOWN%' and hit_date = DATE( CONVERT_TZ( '". ahcfree_localtime("Y-m-d H:i:s") ."' ,'" . AHCFREE_SERVER_CURRENT_TIMEZONE . "','" . $custom_timezone_offset . "') ) and TIME( CONVERT_TZ(hit_time,'" . AHCFREE_SERVER_CURRENT_TIMEZONE . "','" . $custom_timezone_offset . "') ) between TIME(CONVERT_TZ('". date("Y-m-d H:i:s") ."','" . AHCFREE_SERVER_CURRENT_TIMEZONE . "','" . $custom_timezone_offset . "') - INTERVAL 60 SECOND) and TIME( CONVERT_TZ('". date("Y-m-d H:i:s") ."','" . AHCFREE_SERVER_CURRENT_TIMEZONE . "','" . $custom_timezone_offset . "') )
 			GROUP BY hit_ip_address 
 			) AS v 
 			GROUP BY ctr_id) AS hits 
@@ -1774,67 +2323,84 @@ function ahcfree_get_subpage_name($page_name) {
 }
 
 //--------------------------------------------
-function ahcfree_sanitizing($unsafe_val,$type='text')
-{
-    
-   	
-	 switch ($type) {
-	   case 'text': return sanitize_text_field($unsafe_val);
-	   break;
-	   
-	   case 'int': return intval($unsafe_val);
-	   break;
-	   
-	   case 'email': return sanitize_email($unsafe_val);
-	   break;
-	   
-	   case 'filename': return sanitize_file_name($unsafe_val);
-	   break;
-	   
-	   case 'title': return sanitize_title($unsafe_val);
-	   break; 
-       
-       case 'url': return esc_url($unsafe_val);
-	   break;
-	      
-	   default:
-        return sanitize_text_field($unsafe_val);
-	   
-	   }
-}
+/**
+ * Initiates tracking process
+ *
+ * @param object $query. this object is passed to this callback function of "parse_request" hooked action
+ * @return void
+ */
+/*function ahcfree_track_visitor($query) {
 
-
-function ahcfree_track_visitor()
-{
-	$exclude_ips = AHCFREE_EXCLUDE_IPS;
+    $exclude_ips = EXCLUDE_IPS;
     if ($exclude_ips == '' or $exclude_ips == '') {
         $exclude_ips = array();
     }
-    if (AHCFREE_EXCLUDE_IPS != NULL && AHCFREE_EXCLUDE_IPS != '') {
+    if (EXCLUDE_IPS != NULL && EXCLUDE_IPS != '') {
         $exclude_ips = explode("\n", $exclude_ips);
     }
 
     if (ahcfree_should_track_visitor() && !ahcfree_is_login_page() && !ahcfree_is_search_engine_bot() && !ahcfree_is_wordpress_bot()) {
         if (!in_array(ahcfree_get_client_ip_address(), $exclude_ips)) {
 
-            $page_id = ahcfree_sanitizing($_POST['page_id'], 'int');
-            $page_title = ahcfree_sanitizing($_POST['page_title']);
-            $post_type = ahcfree_sanitizing($_POST['post_type']);
-            $_SERVER['HTTP_REFERER'] = ahcfree_sanitizing($_POST['referer']);
-            $_SERVER['HTTP_USER_AGENT'] = ahcfree_sanitizing($_POST['useragent']);
-            $_SERVER['SERVER_NAME'] = ahcfree_sanitizing($_POST['servername']);
-            $_SERVER['HTTP_HOST'] = ahcfree_sanitizing($_POST['hostname']);
-            $_SERVER['REQUEST_URI'] = ahcfree_sanitizing($_POST['request_uri']);
+            $page = ahcfree_detect_requested_page($query);
+            if (is_array($page)) {
+                GlobalsAHC::$page_id = $page['page_id'];
+                GlobalsAHC::$page_title = $page['page_title'];
+                GlobalsAHC::$post_type = $page['post_type'];
+            } else {
+                return;
+            }
+            $hitsCounter = new WPHitsCounter(GlobalsAHC::$page_id, GlobalsAHC::$page_title, GlobalsAHC::$post_type);
+            $hitsCounter->traceVisitorHit();
+        }
+    }
+}*/
+
+
+function ahcfree_track_visitor()
+{
+	$exclude_ips_arr = array();
+	$exclude_ips = EXCLUDE_IPS;
+    if ($exclude_ips == '' or empty($exclude_ips)) {
+        $exclude_ips = array();
+    }else{
+
+        $exclude_ips = explode("\n", $exclude_ips);
+    }
+
+
+	$client_ip_address = trim(ahcfree_get_client_ip_address());
+	foreach($exclude_ips as $k=>$v)
+	{
+
+			if($v!='')
+			{ 
+				
+					$exclude_ips_arr[] = trim($v);
+			}
+	}
+	
+	
+	
+    if (!ahcfree_is_login_page() && !ahcfree_is_search_engine_bot() && !ahcfree_is_wordpress_bot()) {
+        if (!in_array($client_ip_address, $exclude_ips_arr)) {
+
+            $page_id = $_POST['page_id'];
+            $page_title = $_POST['page_title'];
+            $post_type = $_POST['post_type'];
+            $_SERVER['HTTP_REFERER'] = $_POST['referer'];
+            $_SERVER['HTTP_USER_AGENT'] = $_POST['useragent'];
+            $_SERVER['SERVER_NAME'] = $_POST['servername'];
+            $_SERVER['HTTP_HOST'] = $_POST['hostname'];
+            $_SERVER['REQUEST_URI'] = $_POST['request_uri'];
             
-            $hitsCounter = new AHCFree_WPHitsCounterPro($page_id, $page_title, $post_type);
+            $hitsCounter = new WPHitsCounter($page_id, $page_title, $post_type);
             $hitsCounter->traceVisitorHit();
         }
     }
     
     die;
 }
-
-
 
 //--------------------------------------------
 /**
@@ -1870,35 +2436,67 @@ function ahcfree_ceil_dec($number, $precision, $separator) {
  *
  * @return mixed
  */
-function ahcfree_get_traffic_by_title() {
+function ahcfree_get_traffic_by_title($all,$cnt=false, $start='0', $limit='10',$search='') {
+
     global $wpdb;
     $sql1 = "SELECT SUM(hits) AS sm FROM (
 			SELECT SUM(til_hits) AS hits 
 			FROM ahc_title_traffic 
 			GROUP BY til_page_id
 			) myTable";
+	
 
-    $sql2 = "SELECT til_page_id, til_page_title, til_hits 
-			FROM ahc_title_traffic 
+	$cond ="";
+	if($search!='')		
+	{
+		$cond =" and til_page_title like '%".$search."%'";
+	}
+	
+	if($cnt==true)
+	{
+		$sql2 = "SELECT sum(cnt) from (SELECT count(*) as cnt FROM ahc_title_traffic where 1=1 $cond GROUP BY til_page_id ORDER BY til_hits DESC) as res";			
+		$count = $wpdb->get_var($sql2);
+		return $count;
+	}
+			
+	$limitCond = "";		
+	if($start !='' && $limit!='')		
+	{
+		$sql2 = "SELECT til_page_id, til_page_title, til_hits 
+			FROM ahc_title_traffic where 1=1 $cond 
 			GROUP BY til_page_id 
-			ORDER BY til_hits DESC 
-			LIMIT %d OFFSET 0";
-
+			ORDER BY til_hits DESC limit %d, %d";
+	}
+	
+	
+	
+	
+			
     $result1 = $wpdb->get_results($sql1);
     if ($result1 !== false) {
         $total = $result1[0]->sm;
-        $result2 = $wpdb->get_results($wpdb->prepare($sql2, AHCFREE_TRAFFIC_BY_TITLE_LIMIT));
+		
+        $result2 = $wpdb->get_results($wpdb->prepare($sql2, $start, $limit));
         if ($result2 !== false) {
             $arr = array();
             if ($wpdb->num_rows > 0) {
                 $c = 0;
+                if($start=="")
+					$start = 0;
+                $no =$start;
                 foreach ($result2 as $r) {
-                    $arr[$c]['rank'] = $c + 1;
-                    $arr[$c]['til_page_id'] = $r->til_page_id;
-                    $arr[$c]['til_page_title'] = $r->til_page_title;
+					$ans=0;
+                    $arr[$c]['rank'] = $no + 1;
+                    //$arr[$c]['til_page_id'] = $r->til_page_id;
+                    if($all==1)
+						$arr[$c]['til_page_title'] = $r->til_page_title;
+					else
+						$arr[$c]['til_page_title'] = "<a href='".get_permalink($r->til_page_id)."' target='_blank'>".$r->til_page_title."</a>";
                     $arr[$c]['til_hits'] = $r->til_hits;
-                    $arr[$c]['percent'] = ($total > 0) ? ahcfree_ceil_dec((($r->til_hits / $total) * 100), 2, ".") . ' %' : 0;
+                    $ans = ($total > 0) ? ahcfree_ceil_dec((($r->til_hits / $total) * 100), 2, ".") . ' %' : 0;
+                    $arr[$c]['percent'] = ahc_free_NumFormat($ans);
                     $c++;
+                    $no++;
                 }
             }
             return $arr;
@@ -1915,14 +2513,48 @@ function ahcfree_get_traffic_by_title() {
  *
  * @return mixed
  */
-function ahcfree_get_time_visits() {
+function ahcfree_get_time_visits($all,$start='',$limit='',$fdt='',$tdt='') {
     global $wpdb;
     $custom_timezone_offset = ahcfree_get_current_timezone_offset();
-	
 	$vst_date = "CONVERT_TZ(vst_date, '" . AHCFREE_SERVER_CURRENT_TIMEZONE . "', '" . $custom_timezone_offset . "')";
-	$sql1 = "SELECT SUM(vtm_visitors) AS sm FROM ahc_visits_time WHERE DATE($vst_date) = '".date('Y-m-d')."'";
-	$sql2 = "SELECT hour($vst_date) AS hour, SUM(vst_visitors) AS vst_visitors, SUM(vst_visits) AS vst_visits FROM `ahc_visitors` 
-WHERE DATE($vst_date) = '".date('Y-m-d')."' GROUP BY hour($vst_date) ";
+	
+	$cond="";
+	
+	if(isset($_POST['vfrom_dt']) && $_POST['vfrom_dt']!='' && isset($_POST['vto_dt']) && $_POST['vto_dt']!='' && isset($_POST['section']) && $_POST['section']=="visit_time") 
+    {
+		 $fdt = $_POST['vfrom_dt'];
+		 $tdt = $_POST['vto_dt'];
+	}
+	else if(isset($_POST['vfrom_dt']) && $_POST['vfrom_dt']!='' && isset($_POST['section']) && $_POST['section']=="visit_time") 
+    { 
+		$fdt = $_POST['vfrom_dt'];
+	}
+	if($fdt!='' && $tdt!='')
+    {
+		$fromdt = ahcfree_getFormattedDate($fdt,'yymmdd');
+		$todt = ahcfree_getFormattedDate($tdt,'yymmdd');
+		$cond = "(DATE($vst_date) between '".$fromdt."' and '$todt')";
+		$groupby = " hour";
+	}
+	else if($fdt!='')
+    {
+		$fromdt = ahcfree_getFormattedDate($fdt,'yymmdd');
+		$cond = "DATE($vst_date) = '".$fromdt."'";
+		$groupby = " hour($vst_date)";
+	}
+	else
+	{
+		$cond = "DATE($vst_date) = '".ahcfree_localtime('Y-m-d')."'";
+		$groupby = " hour($vst_date)";
+	}
+		
+	$sql1 = "SELECT SUM(vtm_visitors) AS sm FROM ahc_visits_time WHERE DATE($vst_date) = '".ahcfree_localtime('Y-m-d')."'";
+	
+	
+	$sql2 = "SELECT date(vst_date) as dt,hour($vst_date) AS hour, SUM(vst_visitors) AS vst_visitors, SUM(vst_visits) AS vst_visits FROM `ahc_visitors` 
+WHERE $cond GROUP BY $groupby";
+	
+	//echo $sql2;
     //$result1 = $wpdb->get_results($sql1);
     //if ($result1 !== false) {
         $total = 0;
@@ -1932,32 +2564,114 @@ WHERE DATE($vst_date) = '".date('Y-m-d')."' GROUP BY hour($vst_date) ";
 		
         if ($result2 !== false) {
             $arr = array();
+            $new = array();
 			$hourDetails = array();
             foreach ($result2 as $r) {
-				$hourDetails[ $r->hour ] = array(
-					'visitor' 	=> $r->vst_visitors,
-					'visits'	=> $r->vst_visits,	
-				);
+				
+				if(isset($hourDetails[ $r->hour ]))
+				{
+					$hourDetails[ $r->hour ]['visitor']	+=$r->vst_visitors;
+					$hourDetails[ $r->hour ]['visits']	+=$r->vst_visits;
+					$hourDetails[ $r->hour ]['counter'] += 1;
+				}
+				else
+				{
+					$hourDetails[ $r->hour ] = array(
+						'visitor' 	=> $r->vst_visitors,
+						'visits'	=> $r->vst_visits,
+						'counter' => 1
+					);
+				}
+				//$dtArr[]= $hourDetails;
 				$total += $r->vst_visitors;
             }
-			for( $i = 0; $i < 24; $i++ ){
+            
+            if($start=='')
+				$start = 0;
+			if($limit!='' && $start == 20)
+				$end = 24;
+			else if($limit=="")
+				$end = 24;
+			else
+				$end = $limit+$start;
+			
+			if($all==1)
+			{
+				$start=0;
+				$end=24;
+			}
+			$k=0;
+			$avgtotal = 0;
+			for( $i = $start; $i < $end; $i++ ){
+				
 				$vtm_visitors = 0;
 				$vtm_visits = 0;
+				$totalDt =  count($hourDetails);
+				
 				if( isset( $hourDetails[$i] ) ){
-					$vtm_visitors = $hourDetails[$i]['visitor'];
-					$vtm_visits = $hourDetails[$i]['visits'];
+					$vtm_visitors = $hourDetails[$i]['visitor']/$hourDetails[$i]['counter'];
+					$avgtotal +=$vtm_visitors;
+					$vtm_visits = $hourDetails[$i]['visits']/$hourDetails[$i]['counter'];
 				}
 				if( $i < 10 ){
 					$timeTo = $timeFrom = '0'.$i;
 				}else{
 					$timeTo = $timeFrom = $i;
 				}
-				$arr[$i]['vtm_time_from'] = $timeFrom.':00';
-                $arr[$i]['vtm_time_to'] = $timeTo.':59';
-                $arr[$i]['vtm_visitors'] = $vtm_visitors;
-                $arr[$i]['vtm_visits'] = $vtm_visits;
-                $arr[$i]['percent'] = ($total > 0) ? ahcfree_ceil_dec((($vtm_visitors / $total) * 100), 2, ".") : 0;
+				$arr[$k]['vtm_time_from'] = $timeFrom.':00';
+                $arr[$k]['vtm_time_to'] = $timeTo.':59';
+               // $arr[$k]['percent'] = ($total > 0) ? ahcfree_ceil_dec((($vtm_visitors / $total) * 100), 2, ".") : 0;
+                
+                $arr[$k]['time'] = $timeFrom.':00 - '.$timeTo.':59';
+                
+                $arr[$k]['vtm_visitors'] = ceil($vtm_visitors);
+                $arr[$k]['vtm_visits'] = ceil($vtm_visits);
+                
+                if($all==1)
+                {
+					$new[$k]['time'] = $timeFrom.':00 - '.$timeTo.':59';
+					$new[$k]['vtm_visitors'] = ceil($vtm_visitors);
+					$new[$k]['vtm_visits'] = ceil($vtm_visits);	
+				}
+                $k++;
 			}
+			$avgtotal = $total;
+			
+			$j=0;
+			for( $i = $start; $i < $end; $i++ )
+			{
+				if( isset( $hourDetails[$i] ) )
+				{					
+					$vtm_visitors = $hourDetails[$i]['visitor']/$hourDetails[$i]['counter'];
+				}else{
+					$vtm_visitors = 0;
+				}
+				
+				$arr[$j]['percent'] = ($avgtotal > 0) ? ahcfree_ceil_dec((($vtm_visitors / $total) * 100), 2, ".") : 0;
+				$per = ($avgtotal > 0) ? ahcfree_ceil_dec((($vtm_visitors / $avgtotal) * 100), 2, ".") : 0;
+				
+				if($all==1)
+					$new[$j]['percent'] = $per;
+					
+				if(ceil($per) > 25 && ceil($per) < 50) 
+                {
+					$cls= 'visitorsGraph2';
+				}
+				else if (ceil($per) > 50) 
+				{
+					$cls= 'visitorsGraph3';
+				}
+				else {
+					$cls= 'visitorsGraph';
+				}
+				$css = (!empty($per)) ? 'style="width: ' . ceil($per) . '%;"' : '';
+				$arr[$j]['graph'] = '<div class="visitorsGraphContainer"><div class="'.$cls.'" '.$css.'>&nbsp;</div><div class="cleaner"></div></div><div class="visitorsPercent">('. ceil($per).')%</div>';
+				$j++;
+				$cls = '';
+				$per = 0;
+			}
+			if($all==1)
+				return $new;
             return $arr;
         }
 		//}
@@ -1969,6 +2683,7 @@ function ahcfree_advanced_get_link($url, $followRedirects = true) {
     $url_parsed = @parse_url($url);
     $header = '';
     $body = '';
+	$port = '';
 
     if (empty($url_parsed['scheme'])) {
         $url_parsed = @parse_url($url);
@@ -2035,8 +2750,8 @@ function ahcfree_advanced_get_link($url, $followRedirects = true) {
 function ahcfree_get_client_ip_address() {
     global $_SERVER;
     $ipAddress = '';
-    if (isset($_SERVER['REMOTE_ADDR']) && !empty($_SERVER['REMOTE_ADDR']) && $_SERVER['REMOTE_ADDR']!='127.0.0.1') {
-        $ipAddress = $_SERVER['REMOTE_ADDR'];
+    if (isset($_SERVER['HTTP_X_REAL_IP']) && !empty($_SERVER['HTTP_X_REAL_IP']) && $_SERVER['HTTP_X_REAL_IP']!='127.0.0.1') {
+        $ipAddress = $_SERVER['HTTP_X_REAL_IP'];
     }else if (isset($_SERVER['HTTP_CLIENT_IP']) && !empty($_SERVER['HTTP_CLIENT_IP']) && $_SERVER['HTTP_CLIENT_IP']!='127.0.0.1') {
         $ipAddress = $_SERVER['HTTP_CLIENT_IP'];
     } else if (isset($_SERVER['HTTP_X_FORWARDED_FOR']) && !empty($_SERVER['HTTP_X_FORWARDED_FOR']) && $_SERVER['HTTP_X_FORWARDED_FOR']!='127.0.0.1') {
@@ -2047,6 +2762,8 @@ function ahcfree_get_client_ip_address() {
         $ipAddress = $_SERVER['HTTP_FORWARDED_FOR'];
     } else if (isset($_SERVER['HTTP_FORWARDED']) && !empty($_SERVER['HTTP_FORWARDED'])  && $_SERVER['HTTP_FORWARDED']!='127.0.0.1') {
         $ipAddress = $_SERVER['HTTP_FORWARDED'];
+    } else if (isset($_SERVER['REMOTE_ADDR']) && !empty($_SERVER['REMOTE_ADDR'])  && $_SERVER['REMOTE_ADDR']!='127.0.0.1') {
+        $ipAddress = $_SERVER['REMOTE_ADDR'];
     }  else {
         $ipAddress = 'UNKNOWN';
     }
@@ -2068,81 +2785,88 @@ function ahcfree_get_client_ip_address() {
  * @return void
  */
 function ahcfree_include_scripts() {
-	
+    wp_register_style('ahc_lang_css', plugins_url('/css/vtrtspro_css_stylesheet.css', AHCFREE_PLUGIN_MAIN_FILE), '', '1.21');
+    wp_enqueue_style('ahc_lang_css');
 
-    wp_register_style('ahcfree_lang_css', plugins_url('/css/engl_css.css', AHCFREE_PLUGIN_MAIN_FILE));
-    wp_enqueue_style('ahcfree_lang_css');
-
-    if(get_locale() == 'ar')
-    {
-        wp_register_style('ahcfree_bootstrap_ar_css', plugins_url('/lib/bootstrap/css/bootstrap-rtl.min.css',AHCFREE_PLUGIN_MAIN_FILE));
-        wp_enqueue_style('ahcfree_bootstrap_ar_css');
-    }else{
-        wp_register_style('ahcfree_bootstrap_css', plugins_url('/lib/bootstrap/css/bootstrap.min.css',AHCFREE_PLUGIN_MAIN_FILE));
-        wp_enqueue_style('ahcfree_bootstrap_css');
-    }
-
+    wp_register_style('ahc_bootstrap_css', plugins_url('/lib/bootstrap/css/bootstrap.min.css',AHCFREE_PLUGIN_MAIN_FILE), '', '1.21');
+    wp_enqueue_style('ahc_bootstrap_css');
 
     wp_enqueue_script('jquery');
 
-    wp_register_script('ahcfree_bootstrap_js', plugins_url('/lib/bootstrap/js/bootstrap.min.js',AHCFREE_PLUGIN_MAIN_FILE));
-    wp_enqueue_script('ahcfree_bootstrap_js');
+    wp_register_script('ahc_bootstrap_js', plugins_url('/lib/bootstrap/js/bootstrap.min.js',AHCFREE_PLUGIN_MAIN_FILE), '', '1.21');
+    wp_enqueue_script('ahc_bootstrap_js');
 
-    wp_register_script('ahcfree_lang_js', plugins_url('/lang/js/' . Globalsahcfree::$lang . '_lang.js', AHCFREE_PLUGIN_MAIN_FILE));
-    wp_enqueue_script('ahcfree_lang_js');
+    wp_register_script('ahc_lang_js', plugins_url('/lang/js/' . GlobalsAHC::$lang . '_lang.js', AHCFREE_PLUGIN_MAIN_FILE), '', '1.21');
+    wp_enqueue_script('ahc_lang_js');
 
-    wp_register_script('ahcfree_main_js', plugins_url('/js/ahc_jqscripts.js', AHCFREE_PLUGIN_MAIN_FILE), false, '1.28');
-    wp_enqueue_script('ahcfree_main_js');
+	/* Pagination and export */
+	wp_register_script('ahc_datatable_js', plugins_url('/js/jquery.dataTables.min.js', AHCFREE_PLUGIN_MAIN_FILE), '', '1.21');
+    wp_enqueue_script('ahc_datatable_js');
+    wp_register_script('ahc_tableexport_js', plugins_url('/js/dataTables.buttons.min.js', AHCFREE_PLUGIN_MAIN_FILE), '', '1.21');
+    wp_enqueue_script('ahc_tableexport_js');
+    wp_register_script('ahc_jzip_js', plugins_url('/js/jszip.min.js', AHCFREE_PLUGIN_MAIN_FILE), '', '1.21');
+    wp_enqueue_script('ahc_jzip_js');
+    wp_register_script('ahc_tableexportbutton_js', plugins_url('/js/buttons.html5.min.js', AHCFREE_PLUGIN_MAIN_FILE), '', '1.21');
+    wp_enqueue_script('ahc_tableexportbutton_js');
+    
+    wp_register_script('ahc_xlscore_js', plugins_url('/js/xlsx.core.min.js', AHCFREE_PLUGIN_MAIN_FILE), '', '1.21');
+    wp_enqueue_script('ahc_xlscore_js');
+    wp_register_script('ahc_filesave_js', plugins_url('/js/FileSaver.js', AHCFREE_PLUGIN_MAIN_FILE), '', '1.21');
+    wp_enqueue_script('ahc_filesave_js');
+    wp_register_script('ahc_xls_js', plugins_url('/js/jhxlsx.js', AHCFREE_PLUGIN_MAIN_FILE), '', '1.21');
+    wp_enqueue_script('ahc_xls_js');
+    
+    wp_register_style('jquery_date_css', plugins_url('/css/datepicker.css', AHCFREE_PLUGIN_MAIN_FILE), '', '1.21');
+    wp_enqueue_style('jquery_date_css');
+    
+    /* map */
+    wp_register_style('jquery_leaflet_css', plugins_url('/css/leaflet.css', AHCFREE_PLUGIN_MAIN_FILE), '', '1.21');
+    wp_enqueue_style('jquery_leaflet_css');
+    wp_register_script('ahc_leaflet_js', plugins_url('/js/leaflet.js', AHCFREE_PLUGIN_MAIN_FILE), '', '1.21');
+    wp_enqueue_script('ahc_leaflet_js');
+    
+    wp_enqueue_script( 'jquery-ui-datepicker', array( 'jquery' ) );
+    wp_register_script('ahc_main_js', plugins_url('/js/ahcfree_js_scripts.js', AHCFREE_PLUGIN_MAIN_FILE), '', '1.21');
+    wp_enqueue_script('ahc_main_js');
 
-    wp_localize_script('ahcfree_main_js', 'ahcfree_ajax', array('ajax_url' => admin_url('admin-ajax.php')));
+    wp_localize_script('ahc_main_js', 'ahc_ajax', array('ajax_url' => admin_url('admin-ajax.php')));
 
-    wp_register_script('ahcfree_Chart_js', plugins_url('/lib/Chart_js/Chart.min.js', AHCFREE_PLUGIN_MAIN_FILE));
-    wp_enqueue_script('ahcfree_Chart_js');
+    wp_register_script('ahc_Chart_js', plugins_url('/lib/Chart_js/Chart.min.js', AHCFREE_PLUGIN_MAIN_FILE), '', '1.21');
+    wp_enqueue_script('ahc_Chart_js');
 
-    wp_register_script('utils_js', plugins_url('/lib/Chart_js/utils.js', AHCFREE_PLUGIN_MAIN_FILE));
-    wp_enqueue_script('utils_js');
+    /*wp_register_script('ahc_google_maps', 'https://maps.googleapis.com/maps/api/js?key=AIzaSyB0fRgC_3Wmp1PY5ZsuzK8VEooiUvVQq3Q&sensor=false');
+    wp_enqueue_script('ahc_google_maps');*/
 
 
-   /* wp_register_script('ahcfree_GoogleChart_js', 'https://www.gstatic.com/charts/loader.js');
-    wp_enqueue_script('ahcfree_GoogleChart_js');
-   
-*/
     // jqplot
-    wp_register_style('jqueryjqplotmincss', plugins_url('/css/jquery.jqplot.min.css?ver=1.0.8', AHCFREE_PLUGIN_MAIN_FILE));
+    wp_register_style('jqueryjqplotmincss', plugins_url('/css/jquery.jqplot.min.css?ver=1.0.8', AHCFREE_PLUGIN_MAIN_FILE), '', '1.21');
     wp_enqueue_style('jqueryjqplotmincss');
 
-    wp_register_script('jqueryjqplotmin', plugins_url('/js/jquery.jqplot.min.js?ver=0.8.3', AHCFREE_PLUGIN_MAIN_FILE));
+    wp_register_script('jqueryjqplotmin', plugins_url('/js/jquery.jqplot.min.js?ver=0.8.3', AHCFREE_PLUGIN_MAIN_FILE), '', '1.21');
     wp_enqueue_script('jqueryjqplotmin');
 
-    wp_register_script('jqplotdateAxisRenderermin', plugins_url('/js/jqplot.dateAxisRenderer.min.js?ver=0.8.3', AHCFREE_PLUGIN_MAIN_FILE));
+    wp_register_script('jqplotdateAxisRenderermin', plugins_url('/js/jqplot.dateAxisRenderer.min.js?ver=0.8.3', AHCFREE_PLUGIN_MAIN_FILE), '', '1.21');
     wp_enqueue_script('jqplotdateAxisRenderermin');
 
-    wp_register_script('jqplotcanvasAxisTickRenderermin', plugins_url('/js/jqplot.canvasAxisTickRenderer.min.js?ver=0.8.3', AHCFREE_PLUGIN_MAIN_FILE));
+    wp_register_script('jqplotcanvasAxisTickRenderermin', plugins_url('/js/jqplot.canvasAxisTickRenderer.min.js?ver=0.8.3', AHCFREE_PLUGIN_MAIN_FILE), '', '1.21');
     wp_enqueue_script('jqplotcanvasAxisTickRenderermin');
 
-    wp_register_script('jqplotcanvasAxisLabelRenderermin', plugins_url('/js/jqplot.canvasAxisLabelRenderer.min.js?ver=0.8.3', AHCFREE_PLUGIN_MAIN_FILE));
+    wp_register_script('jqplotcanvasAxisLabelRenderermin', plugins_url('/js/jqplot.canvasAxisLabelRenderer.min.js?ver=0.8.3', AHCFREE_PLUGIN_MAIN_FILE), '', '1.21');
     wp_enqueue_script('jqplotcanvasAxisLabelRenderermin');
 
-    wp_register_script('jqplot.canvasTextRenderer.min', plugins_url('/js/jqplot.canvasTextRenderer.min.js?ver=0.8.3', AHCFREE_PLUGIN_MAIN_FILE));
+    wp_register_script('jqplot.canvasTextRenderer.min', plugins_url('/js/jqplot.canvasTextRenderer.min.js?ver=0.8.3', AHCFREE_PLUGIN_MAIN_FILE), '', '1.21');
     wp_enqueue_script('jqplot.canvasTextRenderer.min');
 
 
 
-    wp_register_script('jqplothighlightermin', plugins_url('/js/jqplot.highlighter.min.js?ver=0.8.3', AHCFREE_PLUGIN_MAIN_FILE));
+    wp_register_script('jqplothighlightermin', plugins_url('/js/jqplot.highlighter.min.js?ver=0.8.3', AHCFREE_PLUGIN_MAIN_FILE), '', '1.21');
     wp_enqueue_script('jqplothighlightermin');
 
-    wp_register_script('jqplot.pieRenderer.min', plugins_url('/js/jqplot.pieRenderer.min.js?ver=0.8.3', AHCFREE_PLUGIN_MAIN_FILE));
+    wp_register_script('jqplot.pieRenderer.min', plugins_url('/js/jqplot.pieRenderer.min.js?ver=0.8.3', AHCFREE_PLUGIN_MAIN_FILE), '', '1.21');
     wp_enqueue_script('jqplot.pieRenderer.min');
 
-    wp_register_script('jqplot.enhancedLegendRenderer.min', plugins_url('/js/jqplot.enhancedLegendRenderer.min.js?ver=0.8.3', AHCFREE_PLUGIN_MAIN_FILE));
+    wp_register_script('jqplot.enhancedLegendRenderer.min', plugins_url('/js/jqplot.enhancedLegendRenderer.min.js?ver=0.8.3', AHCFREE_PLUGIN_MAIN_FILE), '', '1.21');
     wp_enqueue_script('jqplot.enhancedLegendRenderer.min');
-	
-	wp_enqueue_script('sweetalert', plugins_url('/js/sweetalert.min.js', AHCFREE_PLUGIN_MAIN_FILE));
-	wp_enqueue_style( 'sweetalert', plugins_url('/css/sweetalerts.css', AHCFREE_PLUGIN_MAIN_FILE));
-   
-   
-   
-		
 }
 
 //--------------------------------------------
@@ -2165,7 +2889,7 @@ function ahcfree_vtrts_add_items($admin_bar) {
 
 //---------------------------------------- Add plugin settings link to Plugins page
 function ahcfree_vtrtsp_plugin_add_settings_link($links) {
-    $settings_link = '<a href="admin.php?page=ahc_hits_counter_menu_pro">' . __('visitor traffic') . '</a>';
+    $settings_link = '<a href="admin.php?page=ahc_hits_counter_menu_free">' . __('visitor traffic') . '</a>';
     array_push($links, $settings_link);
     return $links;
 }
@@ -2196,7 +2920,7 @@ class vtrtsfree_widget extends WP_Widget {
             echo $args['before_title'] . $title . $args['after_title'];
 
 
-        $ahcfree_sum_stats = ahcfree_get_summary_statistics();
+        $ahc_sum_stats = ahcfree_get_summary_statistics();
 
 
 // This is where you run the code and display the output
@@ -2206,18 +2930,18 @@ class vtrtsfree_widget extends WP_Widget {
             echo '<li><b style="color:#' . $instance['display_titlecolor'] . '">Users online: </b><span style="color:#' . $instance['display_valuescolor'] . '">' . ahcfree_countOnlineusers() . '</span>&nbsp;<img src="' . $online_img_path . '" /></li>';
         }
         if ($instance['display_visitorstoday'] == 1 or $instance['display_visitorstoday'] == '1') {
-            echo '<li><b style="color:#' . $instance['display_titlecolor'] . '">Visitors today : </b><span style="color:#' . $instance['display_valuescolor'] . '">' . ahcfree_free_NumFormat($ahcfree_sum_stats['today']['visitors']) . '</span></li>';
+            echo '<li><b style="color:#' . $instance['display_titlecolor'] . '">Visitors today : </b><span style="color:#' . $instance['display_valuescolor'] . '">' . ahc_free_NumFormat($ahc_sum_stats['today']['visitors']) . '</span></li>';
         }
         if ($instance['display_pageviewtoday'] == 1 or $instance['display_pageviewtoday'] == '1') {
-            echo '<li><b style="color:#' . $instance['display_titlecolor'] . '">Page views today : </b><span style="color:#' . $instance['display_valuescolor'] . '">' . ahcfree_free_NumFormat($ahcfree_sum_stats['today']['visits']) . '</span></li>';
+            echo '<li><b style="color:#' . $instance['display_titlecolor'] . '">Page views today : </b><span style="color:#' . $instance['display_valuescolor'] . '">' . ahc_free_NumFormat($ahc_sum_stats['today']['visits']) . '</span></li>';
         }
 
         if ($instance['display_totalvisitors'] == 1 or $instance['display_totalvisitors'] == '1') {
-            echo '<li><b style="color:#' . $instance['display_titlecolor'] . '">Total visitors : </b><span style="color:#' . $instance['display_valuescolor'] . '">' . ahcfree_free_NumFormat($ahcfree_sum_stats['total']['visitors']) . '</span></li>';
+            echo '<li><b style="color:#' . $instance['display_titlecolor'] . '">Total visitors : </b><span style="color:#' . $instance['display_valuescolor'] . '">' . ahc_free_NumFormat($ahc_sum_stats['total']['visitors']) . '</span></li>';
         }
 
         if ($instance['display_totalpageview'] == 1 or $instance['display_totalpageview'] == '1') {
-            echo '<li><b style="color:#' . $instance['display_titlecolor'] . '">Total page view: </b><span style="color:#' . $instance['display_valuescolor'] . '">' . ahcfree_free_NumFormat($ahcfree_sum_stats['total']['visits']) . '</span></li>';
+            echo '<li><b style="color:#' . $instance['display_titlecolor'] . '">Total page view: </b><span style="color:#' . $instance['display_valuescolor'] . '">' . ahc_free_NumFormat($ahc_sum_stats['total']['visits']) . '</span></li>';
         }
 
 
@@ -2234,25 +2958,66 @@ class vtrtsfree_widget extends WP_Widget {
         } else {
             $title = __('Site Statistics', 'wpb_widget_domain');
         }
-// Widget admin form
-$fontTypeCombo = (isset($fontTypeCombo)) ? $fontTypeCombo : '';
-$fontSizeCombo = (isset($fontSizeCombo)) ? $fontSizeCombo : '14';
+		// Widget admin form
+
+
+		$fontTypeCombo = (isset($fontTypeCombo)) ? $fontTypeCombo : '';
+		$display_valuescolor = (isset($display_valuescolor)) ? $display_valuescolor : '';
+		$display_titlecolor = (isset($display_titlecolor)) ? $display_titlecolor : '';
+ 
+
         ?>
 
-       
+        <link href='https://fonts.googleapis.com/css?family=Allura' rel='stylesheet' type='text/css'>
+        <link href='https://fonts.googleapis.com/css?family=Dynalight' rel='stylesheet' type='text/css'> 
+
+        <script src="//ajax.googleapis.com/ajax/libs/webfont/1.4.7/webfont.js"></script>
+        <script type="text/javascript" src="<?php echo plugins_url('/lib/jscolor/jscolor.js', AHCFREE_PLUGIN_MAIN_FILE) ?>"></script>
+        <script>
+            WebFont.load({
+                google: {
+                    families: ['Allura', 'Dynalight']
+                }
+            });
+
+
+
+        </script> 
+
+        <style type="text/css">
+            .Allura { font-family: Allura, cursive ; }
+            .Dynalight { font-family: Dynalight, cursive; }    
+            .verdana{ font-family:Verdana, Geneva, sans-serif;}
+            .TimesNew{ font-family:"Times New Roman", Times, serif;}
+            .Arial{font-family:Arial, Helvetica, sans-serif;}
+            .Courier{font-family:"Courier New", Courier, monospace;}
+            .TrebuchetMS{font-family:"Trebuchet MS", Arial, Helvetica, sans-serif;}
+            .Tahoma{font-family:Tahoma, Geneva, sans-serif}
+
+            #picker {
+                margin:0;
+                padding:0;
+                border:0;
+                width:70px;
+                height:20px;
+                border-right:20px solid green;
+                line-height:20px;
+            }
+
+        </style>
         <p>
             <label for="<?php echo $this->get_field_id('title'); ?>"><?php _e('Widget Title:'); ?></label> 
-            <input class="widefat" id="<?php echo $this->get_field_id('title'); ?>" name="<?php echo $this->get_field_name('title'); ?>" type="text" value="<?php echo (isset($title) ? esc_attr($title) : ''); ?>" />
+            <input class="widefat" id="<?php echo $this->get_field_id('title'); ?>" name="<?php echo $this->get_field_name('title'); ?>" type="text" value="<?php echo esc_attr($title); ?>" />
         </p>
 
         <p>
             <label for="<?php echo $this->get_field_id('display_titlecolor'); ?>"><?php _e('Title Color:'); ?></label> 
-            <input class="color widefat" id="<?php echo $this->get_field_id('display_titlecolor'); ?>" name="<?php echo $this->get_field_name('display_titlecolor'); ?>" style="border:#CCC solid 1px" value="<?php echo (isset($display_titlecolor) ? esc_attr($display_titlecolor) : ''); ?>" >
+            <input class="color widefat" id="<?php echo $this->get_field_id('display_titlecolor'); ?>" name="<?php echo $this->get_field_name('display_titlecolor'); ?>" style="border:#CCC solid 1px" value="<?php echo esc_attr($display_titlecolor); ?>" >
         </p>
 
         <p>
             <label for="<?php echo $this->get_field_id('display_valuescolor'); ?>"><?php _e('Value Color:'); ?></label> 
-            <input class="color widefat" style="border:#CCC solid 1px" id="<?php echo $this->get_field_id('display_valuescolor'); ?>" name="<?php echo $this->get_field_name('display_valuescolor'); ?>" value="<?php echo (isset($display_valuescolor) ? esc_attr($display_valuescolor) : ''); ?>" >
+            <input class="color widefat" style="border:#CCC solid 1px" id="<?php echo $this->get_field_id('display_valuescolor'); ?>" name="<?php echo $this->get_field_name('display_valuescolor'); ?>" value="<?php echo esc_attr($display_valuescolor); ?>" >
         </p>
 
 
@@ -2291,6 +3056,7 @@ $fontSizeCombo = (isset($fontSizeCombo)) ? $fontSizeCombo : '14';
         <select class="widefat" id="<?php echo $this->get_field_id('fontSizeCombo'); ?>" name="<?php echo $this->get_field_name('fontSizeCombo'); ?>">
             <?php
             for ($fs = 8; $fs <= 22; $fs++) {
+				$fontSizeCombo = (isset($fontSizeCombo)) ? $fontSizeCombo : '';
                 ?>
                 <option value="<?php echo $fs ?>" <?php selected($fontSizeCombo, $fs); ?>><?php echo $fs; ?>px</option>
             <?php } ?>
@@ -2300,22 +3066,28 @@ $fontSizeCombo = (isset($fontSizeCombo)) ? $fontSizeCombo : '14';
         </p>
 
         <p><em>Display :</em></p>
-
+		<?php
+		$display_onlineusers = isset($display_onlineusers) ? $display_onlineusers : '0';
+		$display_visitorstoday = isset($display_visitorstoday) ? $display_visitorstoday : '0';
+		$display_pageviewtoday = isset($display_pageviewtoday) ? $display_pageviewtoday : '0';
+		$display_totalpageview = isset($display_totalpageview) ? $display_totalpageview : '0';
+		$display_totalvisitors = isset($display_totalvisitors) ? $display_totalvisitors : '0';
+		?>
 
         <p>    
-            <input class="widefat" id="<?php echo $this->get_field_id('display_onlineusers'); ?>" name="<?php echo $this->get_field_name('display_onlineusers'); ?>" type="checkbox" value="1" <?php isset($display_onlineusers) ? checked($display_onlineusers, '1') : ''; ?> />&nbsp;<label for="<?php echo $this->get_field_id('display_onlineusers'); ?>">Users Online</label>
+            <input class="widefat" id="<?php echo $this->get_field_id('display_onlineusers'); ?>" name="<?php echo $this->get_field_name('display_onlineusers'); ?>" type="checkbox" value="1" <?php checked($display_onlineusers, '1'); ?> />&nbsp;<label for="<?php echo $this->get_field_id('display_onlineusers'); ?>">Users Online</label>
         </p>
         <p>
-            <input class="widefat" id="<?php echo $this->get_field_id('display_visitorstoday'); ?>" name="<?php echo $this->get_field_name('display_visitorstoday'); ?>" type="checkbox" value="1" <?php isset($display_onlineusers) ? checked($display_visitorstoday, '1') : ''; ?>/>&nbsp;<label for="<?php echo $this->get_field_id('display_visitorstoday'); ?>">Visitors Today</label>
+            <input class="widefat" id="<?php echo $this->get_field_id('display_visitorstoday'); ?>" name="<?php echo $this->get_field_name('display_visitorstoday'); ?>" type="checkbox" value="1" <?php checked($display_visitorstoday, '1'); ?>/>&nbsp;<label for="<?php echo $this->get_field_id('display_visitorstoday'); ?>">Visitors Today</label>
         </p>
         <p>
-            <input class="widefat" id="<?php echo $this->get_field_id('display_pageviewtoday'); ?>" name="<?php echo $this->get_field_name('display_pageviewtoday'); ?>" type="checkbox" value="1" <?php isset($display_onlineusers) ? checked($display_pageviewtoday, '1') : '';  ?>/>&nbsp;<label for="<?php echo $this->get_field_id('display_pageviewtoday'); ?>">Page Views Today</label>
+            <input class="widefat" id="<?php echo $this->get_field_id('display_pageviewtoday'); ?>" name="<?php echo $this->get_field_name('display_pageviewtoday'); ?>" type="checkbox" value="1" <?php checked($display_pageviewtoday, '1'); ?>/>&nbsp;<label for="<?php echo $this->get_field_id('display_pageviewtoday'); ?>">Page Views Today</label>
         </p>
         <p>
-            <input class="widefat" id="<?php echo $this->get_field_id('display_totalpageview'); ?>" name="<?php echo $this->get_field_name('display_totalpageview'); ?>" type="checkbox" value="1" <?php isset($display_onlineusers) ? checked($display_totalpageview, '1') : ''; ?> />&nbsp;<label for="<?php echo $this->get_field_id('display_totalpageview'); ?>">Total Page Views</label>
+            <input class="widefat" id="<?php echo $this->get_field_id('display_totalpageview'); ?>" name="<?php echo $this->get_field_name('display_totalpageview'); ?>" type="checkbox" value="1" <?php checked($display_totalpageview, '1'); ?> />&nbsp;<label for="<?php echo $this->get_field_id('display_totalpageview'); ?>">Total Page Views</label>
         </p>
         <p>
-            <input class="widefat" id="<?php echo $this->get_field_id('display_totalvisitors'); ?>" name="<?php echo $this->get_field_name('display_totalvisitors'); ?>" type="checkbox" value="1" <?php isset($display_onlineusers) ? checked($display_totalvisitors, '1') : '';  ?>/>&nbsp;<label for="<?php echo $this->get_field_id('display_totalvisitors'); ?>">Total Visitors</label>
+            <input class="widefat" id="<?php echo $this->get_field_id('display_totalvisitors'); ?>" name="<?php echo $this->get_field_name('display_totalvisitors'); ?>" type="checkbox" value="1" <?php checked($display_totalvisitors, '1'); ?>/>&nbsp;<label for="<?php echo $this->get_field_id('display_totalvisitors'); ?>">Total Visitors</label>
         </p>
         </p>
         <?php
@@ -2338,7 +3110,7 @@ function ahcfree_wpb_load_widget() {
 add_action('widgets_init', 'ahcfree_wpb_load_widget');
 
 function ahcfree_get_hits_by_custom_duration_callback(){
-    $hits_duration = $_POST['hits_duration'];
+    $hits_duration = intval($_POST['hits_duration']);
     $custom_timezone_offset = ahcfree_get_current_timezone_offset();
     $custom_timezone = new DateTimeZone(ahcfree_get_timezone_string());
     
@@ -2354,7 +3126,7 @@ function ahcfree_get_hits_by_custom_duration_callback(){
     switch ($hits_duration){
         
         case '7':
-            $mystart_date->modify('-7 days');
+            $mystart_date->modify('-6 days');
             $start_date = $mystart_date->format('Y-m-d');
             $full_start_date = $mystart_date->format('Y-m-d 00:00:00');
             $interval = '1 day';
@@ -2397,32 +3169,30 @@ function ahcfree_get_hits_by_custom_duration_callback(){
             $interval = '1 week';
             break;
         
-       /* case '365':
-            //$mystart_date->modify(' - 1 year');
-            $start_date = (new DateTime(date("Y")."-01-01"))->format('Y-m-d');
-            $full_start_date = (new DateTime(date("Y")."-01-01"))->format('Y-m-d 00:00:00');
-			$end_date = $mystart_date->format('Y-m-t');
-			$full_end_date = $mystart_date->format('Y-m-t 23:59:59');
-            $interval = '1 month';
-            $stat = 'year';
-            break;
-			*/
+        
         
         case '0':
 			$full_start_date = $full_end_date = '';
 			$stat = 'all';
             break;
         
+		case 'range':
+			$full_start_date = $start_date = $_POST['hits_duration_from'];
+			$full_end_date = $_POST['hits_duration_to'];
+			$interval = '1 day';
+            break;
+			
         default :
-            $mystart_date->modify(' - ' . (AHC_VISITORS_VISITS_LIMIT - 1) . ' days');
+            $mystart_date->modify(' - ' . (AHCFREE_VISITORS_VISITS_LIMIT - 1) . ' days');
             $start_date = $mystart_date->format('Y-m-d');
             $full_start_date = $mystart_date->format('Y-m-d 00:00:00');
             $interval = '1 day';
             break;
     }
-   
+
     $visits_visitors_data = ahcfree_get_visits_by_custom_duration_callback($full_start_date,$full_end_date,$stat);
 	//print_r($visits_visitors_data);
+	
     $response = array( 'mystart_date' => $start_date,
                        'myend_date' => $end_date,
                        'full_start_date' => $full_start_date,
@@ -2472,7 +3242,7 @@ function ahcfree_get_visits_by_custom_duration_callback( $start_date,$end_date,$
                 
         if($stat == 'year')
         {     
-			for ($i = 1; $i <= date('n'); $i++) {
+			for ($i = 1; $i <= ahcfree_localtime('n'); $i++) {
 				$month = $mystart_date->format('m');
 				$year  = $mystart_date->format('Y');
 				$total_days = cal_days_in_month(CAL_GREGORIAN, $month ,$year);
@@ -2518,11 +3288,11 @@ function ahcfree_get_visits_by_custom_duration_callback( $start_date,$end_date,$
 		else
 		{
 			if($stat == 'current_month'){
-				$total_days = date('t');
+				$total_days = ahcfree_localtime('t');
 				$total_days--;
 			}			   
 			if($stat == 'last_month'){
-				$total_days = date('t', strtotime('first day of previous month'));
+				$total_days = ahcfree_localtime('t', strtotime('first day of previous month'));
 				$total_days--;
 			}
 			$visits_arr['visits'][] = array($mystart_date->format('Y-m-d'), 0);
@@ -2558,10 +3328,209 @@ function ahcfree_get_visits_by_custom_duration_callback( $start_date,$end_date,$
 }
 function ahcfree_admin_notice_to_set_timezone(){
 	$class = 'notice notice-error';
-	$name = 'Visitor Traffic Real Time Statistics free';
+	$name = 'Visitor Traffic Real Time Statistics Free';
 	$message = sprintf( __( 'Please set timezone from <a href="%s">here</a>' ), site_url('wp-admin/admin.php?page=ahc_hits_counter_settings') );
 
 	printf( '<div class="%1$s"><h3>%2$s</h3><p>%3$s</p></div>', esc_attr( $class ), $name, $message ); 
 	
+}
+/*function ahcfree_get_visitors_by_custom_duration_callback( $start_date,$end_date ){
+    
+    global $wpdb;
+    $visitors_arr = array();
+    $custom_timezone_offset = ahcfree_get_current_timezone_offset();
+    $custom_timezone = new DateTimeZone(ahcfree_get_timezone_string());
+    
+    $results = false;
+    
+    $mystart_date = new DateTime($start_date);
+    $myend_date = new DateTime($end_date);
+    
+    $total_days = date_diff( $mystart_date, $myend_date );
+    $total_days = $total_days->format("%a");
+    
+    
+    if($start_date == 'all'){
+        
+        $cond = "DATE(CONVERT_TZ(vst_date, " . AHCFREE_SERVER_CURRENT_TIMEZONE . ", '" . $custom_timezone_offset . "')) <= DATE('". $end_date ."')";
+    
+    }
+    else{
+        
+        $cond = "DATE(CONVERT_TZ(vst_date, " . AHCFREE_SERVER_CURRENT_TIMEZONE . ", '" . $custom_timezone_offset . "')) <= DATE('". $end_date ."') AND DATE(CONVERT_TZ(vst_date, " . AHCFREE_SERVER_CURRENT_TIMEZONE . ", '" . $custom_timezone_offset . "')) >= DATE('". $start_date ."')";
+    
+    }
+    
+    
+    $sql = "SELECT DATE(CONVERT_TZ(vst_date," . AHCFREE_SERVER_CURRENT_TIMEZONE . ",'" . $custom_timezone_offset . "')) as vst_date, vst_visitors 
+            FROM ahc_visitors 
+            WHERE ". $cond;
+    
+    $results = $wpdb->get_results($sql, OBJECT);
+
+    if ($results !== false) {
+        $mystart_date->modify( '-1 Day' );
+        for ($i = count($results); $i < $total_days; $i++) {
+            $visitors_arr[] = array($mystart_date->format('Y-m-d') , 0 );
+            $mystart_date->modify( '+1 Day' );
+        }
+        foreach ($results as $r) {
+
+            $hitDate = new DateTime($r->vst_date);
+            $visitors_arr[] = array($hitDate->format('Y-m-d'), $r->vst_visitors);
+        }
+    }
+    return $visitors_arr;
+    
+}*/
+
+function ahcfree_getFormattedDate($date,$format="")
+{
+	if($date!='')
+	{
+		if($format=="yymmdd")
+			return  DateTime::createFromFormat('m-d-Y', $date)->format('Y-m-d');
+		else
+			return  DateTime::createFromFormat('m-d-Y', $date)->format('m/d/Y');
+			
+	}
+			
+}
+add_action("wp_ajax_traffic_by_title","ahcfree_traffic_by_title_callback");
+function ahcfree_traffic_by_title_callback()
+{
+	if(isset($_REQUEST['page']) &&$_REQUEST['page']=="all")
+	{
+		$res =ahcfree_get_traffic_by_title(1,false,"","",$_REQUEST['search']['value']);
+		echo json_encode($res);
+		exit;
+	}
+	else
+	{
+		$cnt = ahcfree_get_traffic_by_title("",true,"","",$_REQUEST['search']['value']);
+		$tTitles = ahcfree_get_traffic_by_title("",false,$_REQUEST['start'],$_REQUEST['length'],$_REQUEST['search']['value']);
+	
+		$arr["draw"]= 0;
+		$arr["recordsTotal"]= $cnt;   
+		$arr["recordsFiltered"]= $cnt;    
+		$arr['data'] = $tTitles;
+		echo json_encode($arr);
+		exit;
+	}
+}
+//add_action("wp_ajax_traffic_by_countries","ahcfree_traffic_by_countries_callback");
+function ahcfree_traffic_by_countries_callback()
+{
+	
+	if(isset($_REQUEST['page']) &&$_REQUEST['page']=="all")
+	{
+		$res =ahcfree_get_top_countries(0,"","",1,false);
+		echo json_encode($res);
+		exit;
+	}
+	else
+	{
+		$tTitles = ahcfree_get_top_countries(0,$_REQUEST['start'],$_REQUEST['length'],"",false);
+		$cnt = ahcfree_get_top_countries(0,"","","",true);
+		
+		$arr["draw"]= 0;
+		$arr["recordsTotal"]= $cnt;   
+		$arr["recordsFiltered"]= $cnt;    
+		$arr['data'] = $tTitles['data'];
+		echo json_encode($arr);
+		exit;
+	}
+}
+
+add_action("wp_ajax_recent_visitor_by_ip","ahcfree_recent_visitor_by_ip_callback");
+function ahcfree_recent_visitor_by_ip_callback()
+{
+	if(isset($_REQUEST['page']) && $_REQUEST['page']=="all")
+	{
+		$res = ahcfree_get_recent_visitors(1,false,"","",$_REQUEST['fdt'],$_REQUEST['tdt'],$_REQUEST['ip']);
+		echo json_encode($res);
+		exit;
+	}
+	else
+	{
+		$cnt = ahcfree_get_recent_visitors("",true,"","",$_REQUEST['fdt'],$_REQUEST['tdt'],$_REQUEST['ip']);
+		$recentVisitors = ahcfree_get_recent_visitors("",false,$_REQUEST['start'],$_REQUEST['length'],$_REQUEST['fdt'],$_REQUEST['tdt'],$_REQUEST['ip']);
+		
+		
+		$arr["draw"]= 0;
+		$arr["recordsTotal"]= $cnt;   
+		$arr["recordsFiltered"]= $cnt;    
+		$arr['data'] = $recentVisitors;
+		echo json_encode($arr);
+		exit;
+	}
+}
+add_action("wp_ajax_latest_search_words","ahcfree_latest_search_words_callback");
+function ahcfree_latest_search_words_callback()
+{
+	if(isset($_REQUEST['page']) && $_REQUEST['page']=="all")
+	{
+		$res = ahcfree_get_latest_search_key_words_used(1,false,"","",$_REQUEST['fdt'],$_REQUEST['tdt']);
+		echo json_encode($res);
+		exit;
+	}
+	else
+	{
+		$cnt = ahcfree_get_latest_search_key_words_used("",true,"","",$_REQUEST['fdt'],$_REQUEST['tdt']);
+		$recentVisitors = ahcfree_get_latest_search_key_words_used("",false,$_REQUEST['start'],$_REQUEST['length'],$_REQUEST['fdt'],$_REQUEST['tdt']);
+		
+		$arr["draw"]= 0;
+		$arr["recordsTotal"]= $cnt;   
+		$arr["recordsFiltered"]= $cnt;    
+		$arr['data'] = $recentVisitors;
+		echo json_encode($arr);
+		exit;
+	}
+}
+add_action("wp_ajax_today_traffic_index","ahcfree_today_traffic_index_callback");
+function ahcfree_today_traffic_index_callback()
+{
+	if(isset($_REQUEST['page']) && $_REQUEST['page']=="all")
+	{
+		$res = ahcfree_get_vsitors_by_country(1,false,"","",$_REQUEST['fdt'],$_REQUEST['tdt']);
+		echo json_encode($res);
+		exit;
+	}
+	else
+	{
+		$cnt = ahcfree_get_vsitors_by_country("",true,"","",$_REQUEST['fdt'],$_REQUEST['tdt']);
+		$countries = ahcfree_get_vsitors_by_country("",false,$_REQUEST['start'],$_REQUEST['length'],$_REQUEST['fdt'],$_REQUEST['tdt']);
+		
+		$arr["draw"]= 0;
+		$arr["recordsTotal"]= $cnt;   
+		$arr["recordsFiltered"]= $cnt;    
+		$arr['data'] = $countries;	
+		echo json_encode($arr);
+		exit;
+	}
+}
+add_action("wp_ajax_visits_time_graph","ahcfree_visits_time_graph_callback");
+function ahcfree_visits_time_graph_callback()
+{
+	if(isset($_REQUEST['page']) && $_REQUEST['page']=="all")
+	{
+		
+		$times = ahcfree_get_time_visits(1,"","",$_REQUEST['fdt'],$_REQUEST['tdt']);
+		echo json_encode($times);
+		exit;
+	}
+	else
+	{
+		
+		$times = ahcfree_get_time_visits("",$_REQUEST['start'],$_REQUEST['length'],$_REQUEST['fdt'],$_REQUEST['tdt']);
+		//$res = ahcfree_get_time_visits("","","",$_REQUEST['fdt'],$_REQUEST['tdt']);
+		$cnt = 24;
+		$arr["draw"]= 0;
+		$arr["recordsTotal"]= $cnt;   
+		$arr["recordsFiltered"]= $cnt;    
+		$arr['data'] = $times;
+		echo json_encode($arr);
+		exit;
+	}
 }
 ?>
