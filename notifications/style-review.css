@@ -1,69 +1,69 @@
-.vtrts_free_review-notice{
+.notification_bar_review-notice{
   padding: 15px 15px 15px 0;
   background-color: #fff;
   border-radius: 3px;
-  margin: 20px 20px 0 0;
+  margin: 50px 20px 0 0;
   border-left: 4px solid rgb(67, 129, 228);
   border-top: 1px solid #ccd0d4;
   border-bottom: 1px solid #ccd0d4;
   border-right: 1px solid #ccd0d4;
 }
-.vtrts_free_review-notice:after{
+.notification_bar_review-notice:after{
   content: '';
   display: table;
   clear: both;
 }
-.vtrts_free_review-thumbnail{
+.notification_bar_review-thumbnail{
   width: 114px;
   float: left;
   line-height: 80px;
   text-align: center;
   border-right: 4px solid transparent;
 }
-.vtrts_free_review-thumbnail img{
+.notification_bar_review-thumbnail img{
   width: 68px;
   vertical-align: middle;
 }
-.vtrts_free_review-text{
+.notification_bar_review-text{
   overflow: hidden;
 }
-.vtrts_free_review-text h3{
+.notification_bar_review-text h3{
   font-size: 24px;
   margin: 0 0 5px;
   font-weight: 400;
   line-height: 1.3;
 }
-.vtrts_free_review-text p{
+.notification_bar_review-text p{
   font-size: 13px;
   margin: 0 0 5px;
 }
-.vtrts_free_review-ul{
+.notification_bar_review-ul{
   margin: 0;
   padding: 0;
 }
-.vtrts_free_review-ul li{
+.notification_bar_review-ul li{
   display: inline-block;
   margin-right: 15px;
 }
-.vtrts_free_review-ul li a{
+.notification_bar_review-ul li a{
   display: inline-block;
   color: #10738B;
   text-decoration: none;
   padding-left: 26px;
   position: relative;
 }
-.vtrts_free_review-ul li a span{
+.notification_bar_review-ul li a span{
   position: absolute;
   left: 0;
   top: -2px;
 }
-.vtrts_free_dasboard-pro-link{
+.notification_bar_dasboard-pro-link{
   color: #0cbb0c;
 }
 
 /* LoginPress Add-ons CSS @since 1.1.3 */
 
-.vtrts_free_alert-notice{
+.notification_bar_alert-notice{
   background: #fff;
   margin: 20px 20px 0 0;
   position: relative;
@@ -71,32 +71,32 @@
   align-items: center;
   clear: both;
 }
-.vtrts_free_alert-notice>*{
+.notification_bar_alert-notice>*{
   -webkit-box-sizing: border-box;
   box-sizing: border-box;
 }
-.vtrts_free_alert-notice:after{
+.notification_bar_alert-notice:after{
   content: '';
   display: table;
   clear: both;
 }
-.vtrts_free_alert-thumbnail{
+.notification_bar_alert-thumbnail{
   width: 300px;
   text-align: center;
   position: relative;
 }
-.vtrts_free_alert-thumbnail img{
+.notification_bar_alert-thumbnail img{
   width: 250px;
   vertical-align: middle;
 }
-.vtrts_free_alert-text{
+.notification_bar_alert-text{
   padding: 16px 80px 16px 80px;
   overflow: hidden;
   background: #1a5fa4;
   position: relative;
   flex: 1;
 }
-.black_friday_notic .vtrts_free_alert-text {
+.black_friday_notic .notification_bar_alert-text {
   padding: 16px 10px 16px 80px;
 }
 .black_friday{
@@ -106,18 +106,18 @@
 .black_friday:after{
   display: none;
 }
-.black_friday_notic .vtrts_free_alert-text {
+.black_friday_notic .notification_bar_alert-text {
   display: flex;
   align-items: center;
 }
-.black_friday_notic .vtrts_free_alert-button-section {
+.black_friday_notic .notification_bar_alert-button-section {
   width: 450px;
 }
-.vtrts_free_addon-notice-link:focus{
+.notification_bar_addon-notice-link:focus{
   outline: none;
   box-shadow: none;
 }
-.vtrts_free_alert-text:after{
+.notification_bar_alert-text:after{
   width: 80px;
   height: 100%;
   background: #fff;
@@ -128,7 +128,7 @@
   transform: skewX(-20deg);
   z-index: 1;
 }
-.vtrts_free_alert-text:before{
+.notification_bar_alert-text:before{
   width: 80px;
   height: 100%;
   background: #fff;
@@ -139,18 +139,18 @@
   transform: skewX(-20deg);
   z-index: 1;
 }
-.vtrts_free_alert-text h3{
+.notification_bar_alert-text h3{
   font-size: 20px;
   line-height: 24px;
   margin: 0 0 10px;
   color: #fff;
 }
-.vtrts_free_alert-text p{
+.notification_bar_alert-text p{
   font-size: 16px;
   margin: 0;
   color: #fff;
 }
-.black_friday_sale_btn .vtrts_free_alert-button {
+.black_friday_sale_btn .notification_bar_alert-button {
 display: inline-block;
 padding: 24px 20px;
 font-size: 38px;
@@ -160,12 +160,12 @@ border-radius: 0px;
 text-decoration: none;
 font-weight: bold;
 }
-.vtrts_free_alert-button-section{
+.notification_bar_alert-button-section{
   width: 300px;
   text-align: center;
   position: relative;
 }
-.vtrts_free_alert-button{
+.notification_bar_alert-button{
   height: auto;
   padding: 0;
   color: #1a5fa4;
@@ -177,40 +177,40 @@ font-weight: bold;
   text-decoration: underline;
   cursor: pointer;
 }
-.vtrts_free_alert-button:focus{
+.notification_bar_alert-button:focus{
   outline: none;
   box-shadow: none;
 }
-.wp-core-ui .vtrts_free_alert-notice.notice.is-dismissible{
+.wp-core-ui .notification_bar_alert-notice.notice.is-dismissible{
   padding: 0px;
   border-left: 0px;
 }
-.vtrts_free_alert-notice .notice-dismiss{
+.notification_bar_alert-notice .notice-dismiss{
   text-decoration: none;
   z-index: 1;
 }
-.vtrts_free_addon-notice-link{
+.notification_bar_addon-notice-link{
   display: flex;
   align-items: center;
   flex: 1;
   text-decoration: none;
 }
-.vtrts_free_notice-logo{
+.notification_bar_notice-logo{
   width: 72px;
   text-align: center;
   position: relative;
   margin: 10px;
 }
-.vtrts_free_notice-logo img{
+.notification_bar_notice-logo img{
   width: 50px;
   vertical-align: middle;
 }
 
-.vtrts_free_notice-discription{
+.notification_bar_notice-discription{
   overflow: hidden;
   width: calc(100% - 50px);
 }
-.vtrts_free_notification.vtrts_free_notice-success{
+.notification_bar_notification.notification_bar_notice-success{
   border:1px solid #6ab074;
   background: #e6f0e8;
   margin: 36px 20px 0 0;
@@ -221,58 +221,58 @@ font-weight: bold;
       -ms-flex-align: center;
           align-items: center;
 }
-.vtrts_free_notice-success .vtrts_free_notice-discription p{
+.notification_bar_notice-success .notification_bar_notice-discription p{
   color: #21573a;
 }
-.vtrts_free_notification.vtrts_free_notice-success .vtrts_free_notification-close:before{
+.notification_bar_notification.notification_bar_notice-success .notification_bar_notification-close:before{
   color: #21573a;
 }
 @media screen and (max-width: 1300px) {
-  .vtrts_free_alert-thumbnail{
+  .notification_bar_alert-thumbnail{
     width: 200px;
   }
-  .vtrts_free_alert-thumbnail img{
+  .notification_bar_alert-thumbnail img{
     width: 170px;
   }
-  .vtrts_free_alert-button-section{
+  .notification_bar_alert-button-section{
     width: 200px;
   }
 }
 @media screen and (max-width: 1100px) {
-  .vtrts_free_alert-thumbnail{
+  .notification_bar_alert-thumbnail{
     display: none;
   }
-  .vtrts_free_alert-thumbnail img{
+  .notification_bar_alert-thumbnail img{
     width: 150px;
   }
-  .vtrts_free_alert-text{
+  .notification_bar_alert-text{
     padding-left: 30px;
   }
-  .vtrts_free_alert-text:before,.vtrts_free_alert-text:after{
+  .notification_bar_alert-text:before,.notification_bar_alert-text:after{
     display: none;
   }
 }
 @media screen and (max-width: 782px) {
-  .vtrts_free_alert-text{
+  .notification_bar_alert-text{
     padding-right: 40px;
     padding-bottom: 50px;
   }
-  .vtrts_free_alert-button-section{
+  .notification_bar_alert-button-section{
     width: auto;
     text-align: left;
   }
-  .vtrts_free_alert-button-section{
+  .notification_bar_alert-button-section{
     position: absolute;
     bottom: 20px;
     left: 33px;
   }
-  .vtrts_free_alert-button{
+  .notification_bar_alert-button{
     color: #fff;
   }
-  .vtrts_free_alert-notice .notice-dismiss:before{
+  .notification_bar_alert-notice .notice-dismiss:before{
     color: #fff;
   }
-  .black_friday_sale_btn .vtrts_free_alert-button{
+  .black_friday_sale_btn .notification_bar_alert-button{
     width: 310px;
     text-align: center;
   }

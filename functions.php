@@ -1,4 +1,38 @@
 <?php
+function vtrts_free_top_bar_enqueue_style() {
+
+echo '<style>
+#wpadminbar #wp-admin-bar-vtrts_free_top_button .ab-icon:before {
+	content: "\f185";
+	color: #1DAE22;
+	top: 3px;
+}
+</style>';
+
+}
+
+
+function vtrts_free_add_items($admin_bar)
+{
+	if ( ! current_user_can( 'manage_options' ) ) {
+		return;
+	}
+	global $pluginsurl;
+	//The properties of the new item. Read More about the missing 'parent' parameter below
+	$args = array(
+			'id'    => 'vtrts_free_top_button',
+			'parent' => null,
+			'group'  => null,
+			'title' => '<span class="ab-icon"></span>'.'' . __('Stats', 'visitors-traffic-real-time-statistics'),
+			'href'  => admin_url('admin.php?page=ahc_hits_counter_menu_free'),
+			'meta'  => array('title' => __('visitor traffic real-time statistics', 'visitors-traffic-real-time-statistics'),//This title will show on hover
+							'class' => '')
+			);
+ 
+	//This is where the magic works.
+	$admin_bar->add_menu( $args);
+}
+
 
 /**
  * Called when plugin is activated or upgraded
@@ -111,6 +145,8 @@ function ahcfree_savesettings() {
     $posts_type = '';
     $set_ips = esc_html($_POST['set_ips']);
     $set_google_map = '';
+	$ahcfree_hide_top_bar_icon = isset($_POST['ahcfree_hide_top_bar_icon']) ? intval($_POST['ahcfree_hide_top_bar_icon']) : '0';
+	$ahcfree_ahcfree_haships = isset($_POST['ahcfree_ahcfree_haships']) ? intval($_POST['ahcfree_ahcfree_haships']) : '0';
 	$delete_plugin_data = isset($_POST['delete_plugin_data']) ? intval($_POST['delete_plugin_data']) : '';
 
     $custom_timezone_offset = sanitize_text_field($_POST['set_custom_timezone']);
@@ -119,9 +155,10 @@ function ahcfree_savesettings() {
     }
 
     $delete_plugin_data = (isset($delete_plugin_data)) ? intval($delete_plugin_data) : 0;
+	update_option('ahcfree_ahcfree_haships', $ahcfree_ahcfree_haships);
     update_option('ahcfree_delete_plugin_data_on_uninstall', $delete_plugin_data);
-	
-	
+    update_option('ahcfree_hide_top_bar_icon', $ahcfree_hide_top_bar_icon);
+   
 	
 	$ahcproUserRoles = isset($_POST['ahcproUserRoles']) ? $_POST['ahcproUserRoles'] : '';
 	if(isset($ahcproUserRoles))
@@ -131,15 +168,13 @@ function ahcfree_savesettings() {
 			$ahcproUserRoles .= sanitize_text_field($v).",";
 		}
 		
-		
-		
 		$ahcproUserRoles = substr($ahcproUserRoles,0,-1);
-		
 		update_option('ahcproUserRoles',$ahcproUserRoles);
 	}
 		
 
-   $sql = $wpdb->prepare("UPDATE `ahc_settings` set `set_hits_days` = %s, `set_ajax_check` = %s, `set_ips` = %s, `set_google_map` = %s ", $set_hits_days, $set_ajax_check, $set_ips, $set_google_map);
+   $sql = $wpdb->prepare("UPDATE `ahc_settings` set `set_hits_days` = %s, `set_ajax_check` = %s, `set_ips` = %s, `set_google_map` = %s ",
+   $set_hits_days, $set_ajax_check, $set_ips, $set_google_map);
 
     if ($wpdb->query($sql) !== false) {
 
@@ -196,20 +231,26 @@ function ahcfree_rate_us($plugin_url, $box_color = '#1D1F21') {
 		
 		background-color:' . $box_color . ';
 		color:#ffffff;
-		
-		
+	
 		
 	}
 	.rating {
 	  unicode-bidi: bidi-override;
 	  direction: rtl;
-	  
-	  
+  
 	}
 	.link_wp{
 		
 		color:#EDAE42 !important
 	}
+	
+	.rating > span:hover:before,
+	.rating > span:hover ~ span:before {
+	   content: "\2605";
+	   position: absolute;
+	   color:yellow;
+	}
+	
 	.rating > span {
 	  display: inline-block;
 	  position: relative;
@@ -217,12 +258,6 @@ function ahcfree_rate_us($plugin_url, $box_color = '#1D1F21') {
 	  font-size:40px;
 	 color:yellow;
 	  content: "\2605";
-	}
-	.rating > span:hover:before,
-	.rating > span:hover ~ span:before {
-	   content: "\2605";
-	   position: absolute;
-	   color:yellow;
 	}
 	</style>';
 
@@ -458,21 +493,23 @@ function ahcfree_unset_default_options() {
 function ahcfree_create_admin_menu_link() {
 	
 	global $current_user;
-	$ahcproUserRole = explode(',',get_option('ahcproUserRoles'));
+	$ahcUserRoles = str_ireplace('Array','',get_option('ahcproUserRoles'));
+	
+	$ahcproUserRole = explode(',',$ahcUserRoles);
 		
 		$roles_arr = array();
 		
-		foreach($ahcproUserRole as $v) {
-		  $roles_arr[] = $v;
+		foreach($ahcproUserRole as $k=>$v) {
+			
+		  $roles_arr[] = strtolower($v);
 		}
 	
 		$current_use_roles_ = $current_user->roles;
-		if (! in_array( $current_use_roles_, $roles_arr )) {
+		$current_use_roles_ = strtolower($current_use_roles_[0]);
+	
+		if (!in_array( $current_use_roles_, $roles_arr ) && !current_user_can('manage_options')) {
+			return;
 			
-			if(!(current_user_can('manage_options')))
-			{
-				return;
-			}
 		}
 	
 		
@@ -1839,6 +1876,22 @@ function ahcfree_get_vsitors_by_country($all,$cnt=true,$start='',$limit='',$fdt=
 
 //--------------------------------------------
 /**
+ * RHash IP
+ *
+ */
+
+function ahcfree_haship($ip)
+{
+	if($ip !='')
+	{
+		$ip = explode('.',$ip);
+		return $ip[0].".".$ip[1].".".$ip[2].".***";
+	}else{
+		return '';
+	}
+}
+//--------------------------------------------
+/**
  * Retrieves recent visitors
  *
  * @uses wpdb::prepare()
@@ -1929,7 +1982,7 @@ function ahcfree_get_recent_visitors($all,$cnt=true,$start='',$limit='',$fdt='',
                     $arr[$c]['hit_id'] = $hit->vtr_id;
                     $hit_referer = (parse_url($hit->vtr_referer, PHP_URL_HOST) == $_SERVER['SERVER_NAME']) ? '' : rawurldecode($hit->vtr_referer);
                     $hitip = (!empty($hit->hit_referer) ? '<a href="'.$hit_referer.'" target="_blank"><img src="'.plugins_url('/images/openW.jpg', AHCFREE_PLUGIN_MAIN_FILE).'" title="'.ahc_view_referer.'"></a>' : '');
-                    $arr[$c]['hit_ip_address'] = $hit->vtr_ip_address ."&nbsp;". $hitip;
+                    $arr[$c]['hit_ip_address'] = (get_option('ahcfree_ahcfree_haships') != '1') ? $hit->vtr_ip_address ."&nbsp;". $hitip : ahcfree_haship($hit->vtr_ip_address) ."&nbsp;". $hitip;
                     $img="";
                     if ( $hit->ctr_internet_code != '') 
                     {
@@ -1937,13 +1990,13 @@ function ahcfree_get_recent_visitors($all,$cnt=true,$start='',$limit='',$fdt='',
                         $img = "<img src='".$imgurl."' border='0' width='22' height='18' title='".$hit->ctr_name."' onerror='imgFlagError(this)' />&nbsp;";
                     }
                     
-                   $bimgurl = plugins_url('/images/browsers/' . $hit->bsr_icon, AHCFREE_PLUGIN_MAIN_FILE);
+                  // $bimgurl = plugins_url('/images/browsers/' . $hit->bsr_icon, AHCFREE_PLUGIN_MAIN_FILE);
                   // $bimg = '<img src="'.$bimgurl.'" border="0" width="20" height="20" title="'.$hit->bsr_name.'" />&nbsp;';
                     $arr[$c]['hit_date'] = $hit->vtr_date;
                     $arr[$c]['hit_time'] = $hit->vtr_time;
                     
                     $arr[$c]['ctr_internet_code'] = $hit->ctr_internet_code;
-                    $arr[$c]['bsr_name'] =  $bimg.$hit->bsr_name;
+                    $arr[$c]['bsr_name'] =  $hit->bsr_name;
                     $arr[$c]['bsr_icon'] = $hit->bsr_icon;
                     
                     if (strpos($hit->ahc_region, '}')) {
@@ -1958,7 +2011,10 @@ function ahcfree_get_recent_visitors($all,$cnt=true,$start='',$limit='',$fdt='',
 						$arr[$c]['ahc_city'] =  $hit->ahc_city;
 					}
                     
-					$arr[$c]['ctr_name'] = $img.$hit->ctr_name.", ".$hit->ahc_city.", ".$hit->ahc_region;
+					$arr[$c]['ctr_name'] = $img.$hit->ctr_name;
+					$arr[$c]['ctr_name'] .= (!empty($hit->ahc_city)) ? ', '.$hit->ahc_city : '';
+					$arr[$c]['ctr_name'] .= (!empty($hit->ahc_region)) ? ', '.$hit->ahc_region : '';
+					
 					
                     $arr[$c]['time'] = $visitDate->format('d M Y @ h:i a');
                     
@@ -2108,9 +2164,18 @@ function ahcfree_get_latest_search_key_words_used($all,$cnt=true,$start='',$limi
  * @return boolean
  */
 function ahcfree_is_login_page() {
-    global $GlobalsAHC;
+    global $GLOBALS;
+   // global $GlobalsAHC;
 
-    return in_array($GlobalsAHC['pagenow'], array('wp-login.php', 'wp-register.php'));
+   // return in_array($GlobalsAHC['pagenow'], array('wp-login.php', 'wp-register.php'));
+   
+   if($GLOBALS['pagenow'] === 'wp-login.php' || $GLOBALS['pagenow'] === 'wp-register.php')
+   {
+	   return true;
+   }else{
+	   return false;
+   }
+   
 }
 
 //--------------------------------------------
@@ -2680,65 +2745,9 @@ WHERE $cond GROUP BY $groupby";
 }
 
 function ahcfree_advanced_get_link($url, $followRedirects = true) {
-    $url_parsed = @parse_url($url);
-    $header = '';
-    $body = '';
-	$port = '';
-
-    if (empty($url_parsed['scheme'])) {
-        $url_parsed = @parse_url($url);
-    }
-    $rtn['url'] = $url_parsed;
-
-    $port = $url_parsed["port"];
-    if (!$port) {
-        $port = 80;
-    }
-    $rtn['url']['port'] = $port;
-
-    $path = $url_parsed["path"];
-    if (empty($path)) {
-        $path = "/";
-    }
-    if (!empty($url_parsed["query"])) {
-        $path .= "?" . $url_parsed["query"];
-    }
-    $rtn['url']['path'] = $path;
-
-    $host = $url_parsed["host"];
-    $foundBody = false;
-
-    $out = "GET $path HTTP/1.0\r\n";
-    $out .= "Host: $host\r\n";
-    $out .= "Connection: Close\r\n\r\n";
-
-    if (!$fp = @fsockopen($host, $port, $errno, $errstr, 30)) {
-        $rtn['errornumber'] = $errno;
-        $rtn['errorstring'] = $errstr;
-        return $rtn;
-    }
-    fwrite($fp, $out);
-    while (!feof($fp)) {
-        $s = fgets($fp, 128);
-        if ($s == "\r\n") {
-            $foundBody = true;
-            continue;
-        }
-        if ($foundBody) {
-            $body .= $s;
-        } else {
-            if (($followRedirects) && (stristr($s, "location:") != false)) {
-                $redirect = preg_replace("/location:/i", "", $s);
-                return ffl_HttpGet(trim($redirect));
-            }
-            $header .= $s;
-        }
-    }
-    fclose($fp);
-
-    $rtn['header'] = trim($header);
-    $rtn['body'] = trim($body);
-    return $rtn;
+   $ahc_data = wp_remote_get($url);
+   return json_decode(wp_remote_retrieve_body( $ahc_data ));
+   
 }
 
 //--------------------------------------------
@@ -2785,7 +2794,7 @@ function ahcfree_get_client_ip_address() {
  * @return void
  */
 function ahcfree_include_scripts() {
-    wp_register_style('ahc_lang_css', plugins_url('/css/vtrtspro_css_stylesheet.css', AHCFREE_PLUGIN_MAIN_FILE), '', '1.21');
+    wp_register_style('ahc_lang_css', plugins_url('/css/vtrtspro_css_stylesheet.css', AHCFREE_PLUGIN_MAIN_FILE), '', '1.22');
     wp_enqueue_style('ahc_lang_css');
 
     wp_register_style('ahc_bootstrap_css', plugins_url('/lib/bootstrap/css/bootstrap.min.css',AHCFREE_PLUGIN_MAIN_FILE), '', '1.21');

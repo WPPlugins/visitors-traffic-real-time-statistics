@@ -11,9 +11,7 @@ function imgFlagError(image){
 }
 </script>
 
-<?php
-ahcfree_include_scripts();
-?>
+
 
 <div class="ahc_main_container">
 

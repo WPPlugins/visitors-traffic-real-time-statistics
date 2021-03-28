@@ -27,9 +27,49 @@ if(!current_user_can('manage_options'))
     i{
 	color:#999	
     }
+	
+	.panel{
+	width:90% !important;
+    margin-bottom: 10px;
+	border: 1px solid transparent;
+	padding:20px;
+	
+   
+}
+a, div {
+    outline: 0;
+}
+	
+body{
+		background-color:#F1F1F1
+	}
+	
+	
+	input[type=checkbox]{
+    border: 1px solid #7e8993;
+    border-radius: 4px;
+    background: #fff;
+    color: #555;
+    clear: none;
+    cursor: pointer;
+    display: inline-block;
+    line-height: 0;
+    height: auto !important;
+    margin: -.25rem .25rem 0 0;
+    outline: 0;
+    padding: 0!important;
+    text-align: center;
+    vertical-align: middle;
+    width: auto !important;
+    min-width: auto !important;
+    -webkit-appearance: auto !important;
+    box-shadow: inset 0 1px 2px rgba(0,0,0,.1);
+    transition: .05s border-color ease-in-out;
+}
+	
 </style>
 <?php
-ahcfree_include_scripts();
+//ahcfree_include_scripts();
 $msg = '';
 if (!empty($_POST['save'])) {
     if (ahcfree_savesettings()) {
@@ -42,6 +82,9 @@ $ajax_check = ($ahcfree_get_save_settings[0]->set_ajax_check * 1000);
 $set_ips = $ahcfree_get_save_settings[0]->set_ips;
 
 $delete_plugin_data = get_option('ahcfree_delete_plugin_data_on_uninstall');
+$ahcfree_hide_top_bar_icon = get_option('ahcfree_hide_top_bar_icon');
+
+$ahcfree_ahcfree_haships = get_option('ahcfree_ahcfree_haships');
 $ahcfree_save_ips = get_option('ahcfree_save_ips_opn');
 $ahcproUserRoles = get_option('ahcproUserRoles');
 $ahcproRobots = get_option('ahcproRobots');
@@ -49,7 +92,7 @@ $ahcproRobots = get_option('ahcproRobots');
 <div class="ahc_main_container" >
     <h1><img width="40px" src="<?php echo plugins_url('/images/logo.png', AHCFREE_PLUGIN_MAIN_FILE) ?>">&nbsp;Visitor Traffic Real Time Statistics Free <a title="change settings" href="admin.php?page=ahc_hits_counter_settings"><img src="<?php echo plugins_url('/images/settings.jpg', AHCFREE_PLUGIN_MAIN_FILE) ?>" /></a></h1><br />
     <div class="panel">
-        <h2 class="box-heading">Settings</h2>
+        <h2 class="box-heading">Settings</h2><hr>
 	<div class="panelcontent">
 	    <form method="post"  enctype="multipart/form-data" name="myform">
 		
@@ -153,10 +196,32 @@ new SlimSelect({
 				</div></div>
 				
 
-<div class="row">
+
+			<div class="row">
+				<div class="form-group col-md-6">
+					<label for="exampleInput">Hide Top Bar Icon</label>
+					<p> <label><input type="checkbox" value="1" name="ahcfree_hide_top_bar_icon" <?php echo ($ahcfree_hide_top_bar_icon == 1) ? 'checked=checked' : ''; ?> > If checked, We will hide the top bar icon. </label></p>
+			    <br />
+					</div>
+					
+					
+			</div>
+			
+			<div class="row">
+				<div class="form-group col-md-6">
+					<label for="exampleInput">Hash IPs</label>
+					<p> <label><input type="checkbox" value="1" name="ahcfree_ahcfree_haships" <?php echo ($ahcfree_ahcfree_haships == 1) ? 'checked=checked' : ''; ?> > If checked, We will hide the last 3 digits in all IP's. </label></p>
+			    <br />
+					</div>
+					
+					
+			</div>
+			
+			
+			<div class="row">
 				<div class="form-group col-md-6">
 					<label for="exampleInput">Stats Data</label>
-					<p> <label style="color:red"><input type="checkbox" value="1" name="delete_plugin_data" <?php echo ($delete_plugin_data == 1) ? 'checked=checked' : ''; ?> > If checked, all the stats will be deleted on deleting plugin. </label></p>
+					<p> <label style="color:red"><input type="checkbox" value="1" name="delete_plugin_data" <?php echo ($delete_plugin_data == 1) ? 'checked=checked' : ''; ?> > If checked, all the stats data will be deleted on deleting plugin. </label></p>
 			    <br />
 					</div>
 					

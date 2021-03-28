@@ -75,6 +75,11 @@ var dateTime = day+' '+monthNames[d.getMonth()]+' '+year+', '+hour+':'+minute+':
     document.getElementById('ahcfree_currenttime').innerHTML = dateTime; }, 500);
 	
 </script>
+
+<style>
+	body {   background:#F1F1F1 !important}
+</style>
+
 <div class="ahc_main_container" >
 
 <div class="row" >
@@ -178,8 +183,8 @@ var dateTime = day+' '+monthNames[d.getMonth()]+' '+year+', '+hour+':'+minute+':
 					
 					 
 				</div>
-                <div class="panelcontent"  id="visitors_graph_stats">
-                    <div id="visitscount" style="height:400px;"></div>
+                <div class="panelcontent"  id="visitors_graph_stats" style="width:100% !important; overflow:hidden">
+                    <div id="visitscount" style="height:400px; width:100% !important"></div>
                 </div>
             </div>
 
@@ -187,7 +192,7 @@ var dateTime = day+' '+monthNames[d.getMonth()]+' '+year+', '+hour+':'+minute+':
     </div>
     <div class="row">
         <div class="col-lg-8">
-            <div class="panel">
+            <div class="panel" style="width:100% !important">
                 <h2 class="box-heading"><?php
                     if (SET_GOOGLE_MAP == 'online') {
                         echo 'Online users';
@@ -202,7 +207,7 @@ var dateTime = day+' '+monthNames[d.getMonth()]+' '+year+', '+hour+':'+minute+':
 						 echo 'Today visitors per country';
 					}
                     ?></h2>
-                <div class="panelcontent">
+                <div class="panelcontent" style="width:100% !important">
 					<a target="_blank" href="https://www.wp-buy.com/product/visitors-traffic-real-time-statistics-pro/?attribute_license=Single%20License%2029$&box=true">
                      <img width="99%" src="<?php echo plugins_url('/images/map_pro.jpg', AHCFREE_PLUGIN_MAIN_FILE) ?>">
 						</a>
@@ -214,9 +219,9 @@ var dateTime = day+' '+monthNames[d.getMonth()]+' '+year+', '+hour+':'+minute+':
         ?>
         <div class="col-lg-4">
 			<div class="panel-group">
-            <div class="panel">
+            <div class="panel" style="width:100% !important">
                 <h2 class="box-heading"><?php echo ahc_summary_statistics ?></h2>
-                <div class="panelcontent">
+                <div class="panelcontent" style="width:100% !important">
                     <table width="95%" border="0" cellspacing="0" id="summary_statistics">
 						<thead>
                         <tr>
@@ -268,9 +273,9 @@ var dateTime = day+' '+monthNames[d.getMonth()]+' '+year+', '+hour+':'+minute+':
                 </div>
             </div>
        
-            <div class="panel">
+            <div class="panel" style="width:100% !important">
                 <h2 class="box-heading"><?php echo ahc_search_engines_statistics ?></h2>
-                <div class="panelcontent">
+                <div class="panelcontent" style="width:100% !important">
                     <table width="95%" border="0" cellspacing="0" id="search_engine">
 						<thead>
                         <tr>
@@ -315,7 +320,7 @@ var dateTime = day+' '+monthNames[d.getMonth()]+' '+year+', '+hour+':'+minute+':
     </div>
     <div class="row">
 		<div class="col-lg-8">
-            <div class="panel">
+            <div class="panel" style="width:100% !important">
                 <h2 class="box-heading">Recent visitors by IP<span class="search_data"><a href="#" class="dashicons dashicons-search" title="Search"></a></span></h2>
                 <div class="search-panel <?php echo (isset($_POST['section']) && $_POST['section']=="recent_visitor_by_ip") ? "open" : ''; ?>">
 					<form method="post" class="search_frm">
@@ -329,7 +334,7 @@ var dateTime = day+' '+monthNames[d.getMonth()]+' '+year+', '+hour+':'+minute+':
 						<input type="button" class="button button-primary clear_form" value="Clear"/>
 					</form>
 				</div>
-                <div class="panelcontent" >
+                <div class="panelcontent" style="width:100% !important">
 
 
                     <table width="95%" border="0" cellspacing="0" class="recentv" id="recent_visit_by_ip">
@@ -361,7 +366,7 @@ var dateTime = day+' '+monthNames[d.getMonth()]+' '+year+', '+hour+':'+minute+':
         $countries  =array();
         ?>
         <div class="col-lg-4">
-            <div class="panel">
+            <div class="panel" style="width:100% !important">
                 <h2 class="box-heading">
 					<?php 
 						if(isset($_POST['t_from_dt']) && $_POST['t_from_dt']!='' && isset($_POST['section']) && $_POST['section']=="traffic_index_country")
@@ -376,7 +381,7 @@ var dateTime = day+' '+monthNames[d.getMonth()]+' '+year+', '+hour+':'+minute+':
 						?>
 					<span class="search_data"><a href="#" class="dashicons dashicons-search" title="Search"></a></span></h2>
 				
-                <div class="panelcontent" >
+                <div class="panelcontent" style="width:100% !important">
 				<a target="_blank" href="https://www.wp-buy.com/product/visitors-traffic-real-time-statistics-pro/?attribute_license=Single%20License%2029$&box=true">
                       <img width="99%" src="<?php echo plugins_url('/images/today_traffic_by_country_pro.jpg', AHCFREE_PLUGIN_MAIN_FILE) ?>">
 					  </a>
@@ -389,9 +394,9 @@ var dateTime = day+' '+monthNames[d.getMonth()]+' '+year+', '+hour+':'+minute+':
     <div class="row">
         <div class="col-lg-6">
             <!-- browsers chart panel -->
-            <div class="panel">
+            <div class="panel" style="width:100% !important; overflow:hidden">
                 <h2 class="box-heading"><?php echo ahc_browsers ?></h2>
-				<div class="panelcontent">
+				<div class="panelcontent" style="width:100% !important">
 					<div class="row">
 								<div class="col-lg-7" >
 									<canvas id="brsBiechartContainer" height="200px"></canvas>
@@ -410,9 +415,9 @@ var dateTime = day+' '+monthNames[d.getMonth()]+' '+year+', '+hour+':'+minute+':
             <!-- search engines chart panel -->
            
 			
-			<div class="panel">
+			<div class="panel" style="width:100% !important; overflow:hidden">
                 <h2 class="box-heading">Search Engines</h2>
-				<div class="panelcontent">
+				<div class="panelcontent" style="width:100% !important">
 					<div class="row">
 								<div class="col-lg-7" >
 									<canvas id="srhEngBieChartContainer" height="200px"></canvas>
@@ -445,9 +450,9 @@ var dateTime = day+' '+monthNames[d.getMonth()]+' '+year+', '+hour+':'+minute+':
         }
         ?>
         <div class="col-lg-6">
-            <div class="panel">
+            <div class="panel" style="width:100% !important">
                 <h2 class="box-heading">Traffic by country (all time)</h2>
-                <div class="panelcontent" >
+                <div class="panelcontent" style="width:100% !important">
 				<a target="_blank" href="https://www.wp-buy.com/product/visitors-traffic-real-time-statistics-pro/?attribute_license=Single%20License%2029$&box=true">
                    <img width="99%" src="<?php echo plugins_url('/images/traffic_by_country_pro.jpg', AHCFREE_PLUGIN_MAIN_FILE) ?>">
 				   </a>
@@ -458,10 +463,10 @@ var dateTime = day+' '+monthNames[d.getMonth()]+' '+year+', '+hour+':'+minute+':
         
         <div class="col-lg-6">
 			 <!-- Countries chart panel -->
-            <div class="panel">
+            <div class="panel" style="width:100% !important">
                 <h2 class="box-heading">Top Referring Countries (all time)</h2>
 	
-				<div class="panelcontent">
+				<div class="panelcontent" style="width:100% !important">
 				<a target="_blank" href="https://www.wp-buy.com/product/visitors-traffic-real-time-statistics-pro/?attribute_license=Single%20License%2029$&box=true">
 					<img width="99%" src="<?php echo plugins_url('/images/top_refferring_countries_pro.jpg', AHCFREE_PLUGIN_MAIN_FILE) ?>">
 					</a>
@@ -474,9 +479,9 @@ var dateTime = day+' '+monthNames[d.getMonth()]+' '+year+', '+hour+':'+minute+':
      <div class="row">
          <div class="col-lg-6">
 		
-			<div class="panel">
+			<div class="panel" style="width:100% !important">
 					<h2 class="box-heading"><?php echo ahc_refering_sites ?> (Top 20)<span class="export_data"><a href="#" class="dashicons dashicons-external" title="Export Data"></a></span></h2>
-					<div class="panelcontent" >
+					<div class="panelcontent" style="width:100% !important">
 						<table width="95%" border="0" cellspacing="0" id="top_refering_sites">
 							<thead>
 							<tr>
@@ -537,7 +542,7 @@ var dateTime = day+' '+monthNames[d.getMonth()]+' '+year+', '+hour+':'+minute+':
             //$times = ahcfree_get_time_visits();
             $times = array();
             ?>
-            <div class="panel">
+            <div class="panel" style="width:100% !important">
                 <h2 class="box-heading">Today <?php echo ahc_visits_time_graph ?><span class="search_data"><a href="#" class="dashicons dashicons-search" title="Search"></a></span><span class="export_data"><a href="#" class="dashicons dashicons-external" title="Export Data"></a></span></h2>
                 <div class="search-panel <?php echo (isset($_POST['section']) && $_POST['section']=="visit_time") ? "open" : ''; ?>">
 					<form method="post" class="search_frm">
@@ -602,7 +607,7 @@ var dateTime = day+' '+monthNames[d.getMonth()]+' '+year+', '+hour+':'+minute+':
             /*$tTitles = ahcfree_get_traffic_by_title();*/
             $tTitles=array();
             ?>
-            <div class="panel">
+            <div class="panel" style="width:100% !important">
                 <h2 class="box-heading"><?php echo traffic_by_title ?> (all time)<span class="search_data"><a href="#" class="dashicons dashicons-search" title="Search"></a></span><span class="export_data"><a href="#" class="dashicons dashicons-external" title="Export Data"></a></span></h2>
                 
                 <div class="panelcontent" style="padding-right: 50px;">
@@ -647,7 +652,7 @@ var dateTime = day+' '+monthNames[d.getMonth()]+' '+year+', '+hour+':'+minute+':
             {*/
 			?>
 				<!-- last search key words used -->
-				<div class="panel">
+				<div class="panel" style="width:100% !important">
 					<h2 class="box-heading"><?php echo ahc_latest_search_words;?> (all time)<span class="search_data"><a href="#" class="dashicons dashicons-search" title="Search"></a></span><span class="export_data"><a href="#" class="dashicons dashicons-external" title="Export Data"></a></span></h2>
 					<div class="search-panel <?php echo (isset($_POST['section']) && $_POST['section']=="lastest_search") ? "open" : ''; ?>">
 						<form method="post" class="search_frm">
@@ -710,18 +715,23 @@ var dateTime = day+' '+monthNames[d.getMonth()]+' '+year+', '+hour+':'+minute+':
 			<?php /*}*/ ?>
 		</div>
 	</div>
-	
-    <?php
-		$visits_visitors_data = ahcfree_get_visits_by_custom_duration_callback($mystart_date,$myend_date,$stat='');
-    ?>
-    
-    <center>
+	<div class="row">
+	<div class="col-12">
+	<center>
 		  <a target="_blank" href="https://www.wp-buy.com/product/visitors-traffic-real-time-statistics-pro/?attribute_license=Single%20License%2029$&footer=true">
-			 <p style="color:#00F; font-size:15px;">if you need more statistics you can upgrade to professional version now, The premium version of Visitor Traffic real time statistics is completely different from the free version as there are a lot more features included.</p>
+			 <p style="color:#00F; font-size:15px;">if you need more statistics you can upgrade to the professional version now, The premium version of Visitor Traffic real-time statistics is completely different from the free version as there are a lot more features included.</p>
 			
 			 <p><img style="border:#CCC solid 1px; margin-right:30px" height="auto" src="<?php echo plugins_url('/images/upgradenow-button.png', AHCFREE_PLUGIN_MAIN_FILE) ?>" /></p>
 		  </a>
 		  </center>
+	
+	</div>
+	</div>
+    <?php
+		$visits_visitors_data = ahcfree_get_visits_by_custom_duration_callback($mystart_date,$myend_date,$stat='');
+    ?>
+    
+    
     <script language="javascript" type="text/javascript">
 	
 	

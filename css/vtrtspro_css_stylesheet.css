@@ -1,5 +1,3 @@
-body {   background:#F1F1F1 !important}
-
 
 #ahcfree_currenttime{
 color:gray;
@@ -143,6 +141,7 @@ float:left;
 .panelcontent{
 	padding: 10px !important;
 	background: #FFF;
+	overflow:hidden
 }
 .panelcontent table {
     width: 100% !important;
@@ -386,8 +385,9 @@ span.search_data {
 	   display: block;
 	}
 	.ahc_main_container .row {
-	   display: flex;
-	   align-items: stretch;
+	    display: revert;
+		align-items: stretch;
+		clear: both;
 	}
 
 	.ahc_main_container .row > div {

@@ -357,15 +357,19 @@ class WPHitsCounter {
 	
 	protected function getCountryInternetCode() {
 	//https://nominatim.openstreetmap.org/reverse?format=json&lat=31.354675&lon=34.308826&zoom=18&addressdetails=1
+	
+	
+
 	if (!$this->ipIsUnknown) {
 		
-	  $ip_data = ahcfree_advanced_get_link("https://geoip-db.com/json/".$this->ipAddress);
-	  $ip_data = json_decode($ip_data['body']);
+	  $ip_data = ahcfree_advanced_get_link("http://ip-api.com/json/".$this->ipAddress);
+	  //$ip_data = json_decode($ip_data['body']);
 
-
-	  if(trim($ip_data->country_code) != '' && strlen($ip_data->country_code) == 2)
+	  $countryCode = isset($ip_data->countryCode) ? $ip_data->countryCode : '';
+		
+	  if(trim($countryCode) != '' && strlen($countryCode) == 2)
 	  {
-		$this->countryInternetCode  =  $ip_data->country_code;
+		$this->countryInternetCode  =  $countryCode;
 		
 	  }else{
 	  
@@ -831,37 +835,31 @@ class WPHitsCounter {
 	global $wpdb;
 
 
-	  $ahc_city = 'UNKNOWN';
-	  $ahc_region = 'UNKNOWN';
+	  $ahc_city = '';
+	  $ahc_region = '';
 
 	 
 		   
-	  $ip_data = (ahcfree_advanced_get_link("https://ip-api.com/json/".$vtr_ip_address));
-	  $ip_data = json_decode($ip_data['body']);
-		   
+	  $ip_data = (ahcfree_advanced_get_link("http://ip-api.com/json/".$vtr_ip_address));
+	     
 
-	  $ahc_city =  $ip_data->city;
-	  $ahc_region =  $ip_data->regionName;
+	  $ahc_city =  isset($ip_data->city) ? $ip_data->city : '';
+	  $ahc_region =  isset($ip_data->regionName) ? $ip_data->regionName : '';
 		   
-	 if(trim($ip_data->city) == '' or trim($ip_data->city) == null or trim($ip_data->city) == 'null' or empty($ip_data->city) or strlen($ip_data->city) <=2)
+	 if($ahc_city == '' || $ahc_city == 'null' || $ahc_city == null || empty($ahc_city))
 		   {
 			   $ip_data = ahcfree_advanced_get_link("https://geoip-db.com/json/".$vtr_ip_address);
-	 		   $ip_data = json_decode($ip_data['body']);
-
-			  if(trim($ip_data->city) != '')
-			  {
-
-			  $ahc_city =  $ip_data->city;
-			  $ahc_region =  $ip_data->state;
-			  }
-			 	else{	
-
+			   
+			   $ahc_city =  isset($ip_data->city) ? $ip_data->city : '';
+			   $ahc_region =  isset($ip_data->state) ? $ip_data->state : '';
+	 		  
+			  if($ahc_city == '' || $ahc_city == 'null' || $ahc_city == null || empty($ahc_city))
+			  {	
 
 					$ip_data = (ahcfree_advanced_get_link("http://www.geoplugin.net/json.gp?ip=".$vtr_ip_address));
-					$ip_data = json_decode($ip_data['body']);	
 
-					$ahc_city =  $ip_data->geoplugin_city;
-					$ahc_region =  $ip_data->geoplugin_region;
+					$ahc_city =  isset($ip_data->geoplugin_city) ? $ip_data->geoplugin_city : '';
+					$ahc_region =  isset($ip_data->geoplugin_region) ? $ip_data->geoplugin_region : '';
 
 
 			   }

@@ -1,9 +1,9 @@
 === Visitor Traffic Real Time Statistics ===
 Contributors: wp-buy, osamaesh
-Tags: visitor, traffic, online, visitors online plugin,visitors online, count visitor, google analytics, analytics, GeoIP, Geo locations, analytics dashboard, visits, statistics, stats, visitors, chart, browser, blog, today, yesterday, week, month, wp Statistics, year, post, page, sidebar, summary, feedburner, hits, pagerank, google, histats, alexa, live visit, counter, diagram, graph
+Tags: visitor, traffic, statistics, analytics, stats, online, Visit, WordPress analytics ,visitors online, count visitor, google analytics, analytics, GeoIP, Geo locations, analytics dashboard, visits, chart, browser, blog, today, yesterday, week, month, wp Statistics, year, post, page, sidebar, summary, feedburner, hits, pagerank, google, histats, alexa, live visit, counter, diagram, graph
 Requires at least: 3.0.1
-Tested up to: 5.5
-Stable tag: trunk
+Tested up to: 5.7
+Stable tag: 2.13
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -149,6 +149,50 @@ This plugin supports IPv6; however, PHP must be compiled with IPv6 support enabl
 
 
 == Changelog ==
+
+= 2.13 =
+1. Removing start index page
+
+= 2.12 =
+1. Urgent bug fixing (Security Notice) in the ajax calling
+
+= 2.11 =
+1. Fix PHP Notice in the settings page
+
+= 2.10 =
+1. Bug fixing (2) in the user roles (settings page)
+
+= 2.9 =
+1. Bug fixing in the user roles (settings page)
+
+= 2.8.1 =
+
+1. bug fixing in javascript
+
+= 2.8 =
+1. Adding new options in the settings page
+2. bug fixing in javascript
+
+
+= 2.7.4 =
+1. Hot fixes in GEO locations
+2. bug fixing - "PHP Notice:  Undefined variable"
+
+= 2.7.3 =
+
+1. bug fixing - "PHP Notice:  Undefined variable"
+2. adding deactivation poll as modal window, This will help us figure out why the plugin was deactivated
+3. Enhancements in getting country and city names
+
+= 2.7.2 =
+
+1. fix notice message in the plugins page after latest wordpress updates
+
+= 2.7.1 =
+
+1. Add one starting page for all of our plugins
+2. CSS enhancements
+3. Hot fixes for the recent code
 
 = 2.6 =
 1. Track logged in users (admin user)
