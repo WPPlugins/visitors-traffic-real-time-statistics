@@ -1,4 +1,5 @@
 <?php
+
 function vtrts_free_top_bar_enqueue_style() {
 
 echo '<style>
@@ -11,6 +12,29 @@ echo '<style>
 
 }
 
+/**
+ * Recursive sanitation for text or array
+ * 
+ * @param $array_or_string (array|string)
+ * @since  0.1
+ * @return mixed
+ */
+function ahc_free_sanitize_text_or_array_field($array_or_string) {
+    if( is_string($array_or_string) ){
+        $array_or_string = sanitize_text_field($array_or_string);
+    }elseif( is_array($array_or_string) ){
+        foreach ( $array_or_string as $key => &$value ) {
+            if ( is_array( $value ) ) {
+                $value = ahc_free_sanitize_text_or_array_field($value);
+            }
+            else {
+                $value = sanitize_text_field( $value );
+            }
+        }
+    }
+
+    return $array_or_string;
+}
 
 function vtrts_free_add_items($admin_bar)
 {
@@ -143,13 +167,13 @@ function ahcfree_savesettings() {
     $set_hits_days = intval($_POST['set_hits_days']);
     $set_ajax_check = intval($_POST['set_ajax_check']);
     $posts_type = '';
-    $set_ips = esc_html($_POST['set_ips']);
+    $set_ips = ahc_free_sanitize_text_or_array_field($_POST['set_ips']);
     $set_google_map = '';
 	$ahcfree_hide_top_bar_icon = isset($_POST['ahcfree_hide_top_bar_icon']) ? intval($_POST['ahcfree_hide_top_bar_icon']) : '0';
 	$ahcfree_ahcfree_haships = isset($_POST['ahcfree_ahcfree_haships']) ? intval($_POST['ahcfree_ahcfree_haships']) : '0';
 	$delete_plugin_data = isset($_POST['delete_plugin_data']) ? intval($_POST['delete_plugin_data']) : '';
 
-    $custom_timezone_offset = sanitize_text_field($_POST['set_custom_timezone']);
+    $custom_timezone_offset = ahc_free_sanitize_text_or_array_field($_POST['set_custom_timezone']);
     if ($custom_timezone_offset && $custom_timezone_offset != '') {
         update_option('ahcfree_custom_timezone', $custom_timezone_offset);
     }
@@ -160,12 +184,12 @@ function ahcfree_savesettings() {
     update_option('ahcfree_hide_top_bar_icon', $ahcfree_hide_top_bar_icon);
    
 	
-	$ahcproUserRoles = isset($_POST['ahcproUserRoles']) ? $_POST['ahcproUserRoles'] : '';
+	$ahcproUserRoles = (isset($_POST['ahcproUserRoles']) && is_array($_POST['ahcproUserRoles'])) ? $_POST['ahcproUserRoles'] : ''; // sanitize inside the loop
 	if(isset($ahcproUserRoles))
 	{
 		foreach ($ahcproUserRoles as $v)
 		{
-			$ahcproUserRoles .= sanitize_text_field($v).",";
+			$ahcproUserRoles .= $v.",";
 		}
 		
 		$ahcproUserRoles = substr($ahcproUserRoles,0,-1);
@@ -185,35 +209,6 @@ function ahcfree_savesettings() {
 }
 
 //--------------------------------------------
-function ahcfree_sanitizing($unsafe_val,$type='text')
-{
-    
-   	
-	 switch ($type) {
-	   case 'text': return sanitize_text_field($unsafe_val);
-	   break;
-	   
-	   case 'int': return intval($unsafe_val);
-	   break;
-	   
-	   case 'email': return sanitize_email($unsafe_val);
-	   break;
-	   
-	   case 'filename': return sanitize_file_name($unsafe_val);
-	   break;
-	   
-	   case 'title': return sanitize_title($unsafe_val);
-	   break; 
-       
-       case 'url': return esc_url($unsafe_val);
-	   break;
-	      
-	   default:
-        return sanitize_text_field($unsafe_val);
-	   
-	   }
-}
-
 
 function ahcfree_rate_us($plugin_url, $box_color = '#1D1F21') {
 
@@ -522,7 +517,7 @@ function ahcfree_create_admin_menu_link() {
 	if( !$ahcfree_custom_timezone ){
 		add_action('admin_notices', 'ahcfree_admin_notice_to_set_timezone');
 	}
-	$page = isset($_GET['page']) ? ahcfree_sanitizing($_GET['page']) : '';
+	$page = isset($_GET['page']) ? ahc_free_sanitize_text_or_array_field($_GET['page']) : '';
 	
 	
 	
@@ -537,7 +532,7 @@ function ahcfree_create_admin_menu_link() {
  *
  * @return number
  */
-function ahc_free_NumFormat($num) {
+function ahcfree_NumFormat($num) {
     if ($num > 1000) {
         return number_format($num, 0, ',', ',');
     } else {
@@ -545,38 +540,10 @@ function ahc_free_NumFormat($num) {
     }
 }
 
-//------
-function ahcfree_countOnlineusers() {
-    global $wpdb;
-    $custom_timezone_offset = ahcfree_get_current_timezone_offset();
-    
-    
-	//$sql = "SELECT id FROM ahc_online_users WHERE `date` >= '". ahcfree_localtime("Y-m-d H:i:s", strtotime('-1 minute') ) ."' GROUP BY hit_ip_address";
-	
-	$sql = "SELECT DISTINCT hit_ip_address FROM `ahc_online_users` WHERE `date` >=  DATE_ADD('". ahcfree_localtime("Y-m-d H:i:s" ) ."', INTERVAL -2 MINUTE) ";
-
-
-    $result = $wpdb->get_results($sql, OBJECT); 
-	$online_users = "0";
-    if ($result !== false) {
-		$online_users = count($result);
-        //return $result[0]->onlineusers;
-        //echo json_encode($result[0]->onlineusers);
-    }
-    if( is_admin() ){
-	    echo json_encode($online_users);
-	    die;	
-    }else{
-    	return $online_users;
-    }
-    
-    //return '0';
-    
-}
 
 function ahcfree_init()
 {
-	add_action('wp_ajax_ahcfree_countOnlineusers','ahcfree_countOnlineusers');	
+	//add_action('wp_ajax_ahcfree_countOnlineusers','ahcfree_countOnlineusers');	
 	add_action('wp_ajax_ahcfree_track_visitor','ahcfree_track_visitor');	
 	add_action('wp_ajax_nopriv_ahcfree_track_visitor','ahcfree_track_visitor');	
 }
@@ -1450,21 +1417,21 @@ function ahcfree_get_serch_visits_by_date() {
     $results = $wpdb->get_results($sql, OBJECT);
 	
 
-    if ($results !== false) {
-		
-		$response['success'] = true;
-        $response['data']['dates'] = array();
-		
-		foreach ($results as $r) {
-			
-			$response['data']['search_engines'][$r->srh_name][] = $r->vtsh_visits;		
-
-		}  
-    } else {
-        $response['success'] = false;
-    }
+ 
 	
-    return $response;
+	 if ($results !== false) {
+        $response['success'] = true;
+        $data = '';
+        $c = 0;
+        foreach ($results as $r) {
+            $data .= "['".$r->srh_name."', ".$r->vtsh_visits."],";
+            $c++;
+        }
+    } else {
+        $data = '';
+    }
+	$data = substr($data,0,-1);
+    return $data;
 }
 
 
@@ -1596,18 +1563,17 @@ function ahcfree_get_browsers_hits_counts() {
     $response = array();
     if ($results !== false) {
         $response['success'] = true;
-        $response['data'] = array();
+        $data = '';
         $c = 0;
         foreach ($results as $bsr) {
-            $response['data'][$c]['bsr_id'] = $bsr->bsr_id;
-            $response['data'][$c]['bsr_name'] = $bsr->bsr_name;
-            $response['data'][$c]['hits'] = $bsr->bsr_visits;
+            $data .= "['".$bsr->bsr_name."', ".$bsr->bsr_visits."],";
             $c++;
         }
     } else {
-        $response['success'] = false;
+        $data = '';
     }
-    return $response;
+	$data = substr($data,0,-1);
+    return $data;
 }
 
 //--------------------------------------------
@@ -1755,13 +1721,13 @@ function ahcfree_get_vsitors_by_country($all,$cnt=true,$start='',$limit='',$fdt=
     $cond="";
     if(isset($_POST['t_from_dt']) && $_POST['t_from_dt']!='' && isset($_POST['t_to_dt']) && $_POST['t_to_dt']!='' && isset($_POST['section']) && $_POST['section']=="traffic_index_country")
     {
-		$fdt = $_POST['t_from_dt'];
-		$tdt = $_POST['t_to_dt'];
+		$fdt = ahc_free_sanitize_text_or_array_field($_POST['t_from_dt']);
+		$tdt = ahc_free_sanitize_text_or_array_field($_POST['t_to_dt']);
 	}
 	else if(isset($_POST['t_from_dt']) && $_POST['t_from_dt']!='' && isset($_POST['section']) && $_POST['section']=="traffic_index_country")
     {
-		$fdt = $_POST['t_from_dt'];
-		$fromdt = ahcfree_getFormattedDate($_POST['t_from_dt'],'yymmdd');
+		$fdt = ahc_free_sanitize_text_or_array_field($_POST['t_from_dt']);
+		$fromdt = ahcfree_getFormattedDate($fdt,'yymmdd');
 		$cond =" and vtr_date ='$fromdt'";
 	}
 	
@@ -1908,17 +1874,17 @@ function ahcfree_get_recent_visitors($all,$cnt=true,$start='',$limit='',$fdt='',
     
     if(isset($_POST['r_from_dt']) && $_POST['r_from_dt']!='' && isset($_POST['r_to_dt']) && $_POST['r_to_dt']!='' && isset($_POST['section']) && $_POST['section']=='recent_visitor_by_ip') 
     { 
-		$fdt = $_POST['r_from_dt'];
-		$tdt = $_POST['r_to_dt'];
+		$fdt = ahc_free_sanitize_text_or_array_field($_POST['r_from_dt']);
+		$tdt = ahc_free_sanitize_text_or_array_field($_POST['r_to_dt']);
 	}
 	else if(isset($_POST['r_from_dt']) && $_POST['r_from_dt']!='') 
     { 
-		$fdt = $_POST['r_from_dt'];
+		$fdt = ahc_free_sanitize_text_or_array_field($_POST['r_from_dt']);
 		
 	}
 	if(isset($_POST['ip_addr']) && $_POST['ip_addr']!='' && isset($_POST['section']) && $_POST['section']=='recent_visitor_by_ip')
 	{
-		$ip =$_POST['ip_addr']; 	
+		$ip = ahc_free_sanitize_text_or_array_field($_POST['ip_addr']); 	
 	}
     
     if($ip!='')
@@ -2054,8 +2020,8 @@ function ahcfree_get_latest_search_key_words_used($all,$cnt=true,$start='',$limi
 	
 	if(isset($_POST['from_dt']) && $_POST['from_dt']!='' && isset($_POST['to_dt']) && $_POST['to_dt']!='' && isset($_POST['section']) && $_POST['section']=="lastest_search") 
     { 
-		$fdt = $_POST['from_dt'];
-		$tdt = $_POST['to_dt'];	 
+		$fdt = ahc_free_sanitize_text_or_array_field($_POST['from_dt']);
+		$tdt = ahc_free_sanitize_text_or_array_field($_POST['to_dt']);	 
 	} 
 	
 	if($fdt!='' && $tdt!='')
@@ -2125,12 +2091,12 @@ function ahcfree_get_latest_search_key_words_used($all,$cnt=true,$start='',$limi
 				$img .= '<img src="'.$imgurl.'" border="0" width="22" height="18" title="'.$re->ctr_name.'" onerror="imgFlagError(this)" />';
 			}
 			$img.='</span>';
-			$eurl=plugins_url('/images/search_engines/' . $re->srh_icon, AHCFREE_PLUGIN_MAIN_FILE);
+			/*$eurl=plugins_url('/images/search_engines/' . $re->srh_icon, AHCFREE_PLUGIN_MAIN_FILE);
 			$img.='<span><img src="'.$eurl.'" border="0" width="22" height="22" title="'.$re->srh_name.'" /></span>';
 			
 			$burl=plugins_url('/images/browsers/' . $re->bsr_icon, AHCFREE_PLUGIN_MAIN_FILE);
 			$img.='<span><img src="'.$burl.'" border="0" width="20" height="20" title="'.$re->bsr_name.'" /></span>';
-			
+			*/
             $arr[$c]['img']=$img;
             $arr[$c]['csb']=$re->ctr_name."/".$re->srh_name."/".$re->bsr_name;
 			
@@ -2396,11 +2362,11 @@ function ahcfree_get_subpage_name($page_name) {
  */
 /*function ahcfree_track_visitor($query) {
 
-    $exclude_ips = EXCLUDE_IPS;
+    $exclude_ips = AHCFREE_AHCFREE_EXCLUDE_IPS;
     if ($exclude_ips == '' or $exclude_ips == '') {
         $exclude_ips = array();
     }
-    if (EXCLUDE_IPS != NULL && EXCLUDE_IPS != '') {
+    if (AHCFREE_AHCFREE_EXCLUDE_IPS != NULL && AHCFREE_AHCFREE_EXCLUDE_IPS != '') {
         $exclude_ips = explode("\n", $exclude_ips);
     }
 
@@ -2425,7 +2391,7 @@ function ahcfree_get_subpage_name($page_name) {
 function ahcfree_track_visitor()
 {
 	$exclude_ips_arr = array();
-	$exclude_ips = EXCLUDE_IPS;
+	$exclude_ips = '';
     if ($exclude_ips == '' or empty($exclude_ips)) {
         $exclude_ips = array();
     }else{
@@ -2450,14 +2416,14 @@ function ahcfree_track_visitor()
     if (!ahcfree_is_login_page() && !ahcfree_is_search_engine_bot() && !ahcfree_is_wordpress_bot()) {
         if (!in_array($client_ip_address, $exclude_ips_arr)) {
 
-            $page_id = $_POST['page_id'];
-            $page_title = $_POST['page_title'];
-            $post_type = $_POST['post_type'];
-            $_SERVER['HTTP_REFERER'] = $_POST['referer'];
-            $_SERVER['HTTP_USER_AGENT'] = $_POST['useragent'];
-            $_SERVER['SERVER_NAME'] = $_POST['servername'];
-            $_SERVER['HTTP_HOST'] = $_POST['hostname'];
-            $_SERVER['REQUEST_URI'] = $_POST['request_uri'];
+            $page_id = intval($_POST['page_id']);
+            $page_title = ahc_free_sanitize_text_or_array_field($_POST['page_title']);
+            $post_type = ahc_free_sanitize_text_or_array_field($_POST['post_type']);
+            $_SERVER['HTTP_REFERER'] = ahc_free_sanitize_text_or_array_field($_POST['referer']);
+            $_SERVER['HTTP_USER_AGENT'] = ahc_free_sanitize_text_or_array_field($_POST['useragent']);
+            $_SERVER['SERVER_NAME'] = ahc_free_sanitize_text_or_array_field($_POST['servername']);
+            $_SERVER['HTTP_HOST'] = ahc_free_sanitize_text_or_array_field($_POST['hostname']);
+            $_SERVER['REQUEST_URI'] = ahc_free_sanitize_text_or_array_field($_POST['request_uri']);
             
             $hitsCounter = new WPHitsCounter($page_id, $page_title, $post_type);
             $hitsCounter->traceVisitorHit();
@@ -2559,7 +2525,7 @@ function ahcfree_get_traffic_by_title($all,$cnt=false, $start='0', $limit='10',$
 						$arr[$c]['til_page_title'] = "<a href='".get_permalink($r->til_page_id)."' target='_blank'>".$r->til_page_title."</a>";
                     $arr[$c]['til_hits'] = $r->til_hits;
                     $ans = ($total > 0) ? ahcfree_ceil_dec((($r->til_hits / $total) * 100), 2, ".") . ' %' : 0;
-                    $arr[$c]['percent'] = ahc_free_NumFormat($ans);
+                    $arr[$c]['percent'] = ahcfree_NumFormat($ans);
                     $c++;
                     $no++;
                 }
@@ -2587,12 +2553,12 @@ function ahcfree_get_time_visits($all,$start='',$limit='',$fdt='',$tdt='') {
 	
 	if(isset($_POST['vfrom_dt']) && $_POST['vfrom_dt']!='' && isset($_POST['vto_dt']) && $_POST['vto_dt']!='' && isset($_POST['section']) && $_POST['section']=="visit_time") 
     {
-		 $fdt = $_POST['vfrom_dt'];
-		 $tdt = $_POST['vto_dt'];
+		 $fdt = ahc_free_sanitize_text_or_array_field($_POST['vfrom_dt']);
+		 $tdt = ahc_free_sanitize_text_or_array_field($_POST['vto_dt']);
 	}
 	else if(isset($_POST['vfrom_dt']) && $_POST['vfrom_dt']!='' && isset($_POST['section']) && $_POST['section']=="visit_time") 
     { 
-		$fdt = $_POST['vfrom_dt'];
+		$fdt = ahc_free_sanitize_text_or_array_field($_POST['vfrom_dt']);
 	}
 	if($fdt!='' && $tdt!='')
     {
@@ -2794,9 +2760,17 @@ function ahcfree_get_client_ip_address() {
  * @return void
  */
 function ahcfree_include_scripts() {
-    wp_register_style('ahc_lang_css', plugins_url('/css/vtrtspro_css_stylesheet.css', AHCFREE_PLUGIN_MAIN_FILE), '', '1.22');
+    wp_register_style('ahc_lang_css', plugins_url('/css/vtrts_css_stylesheet.css', AHCFREE_PLUGIN_MAIN_FILE), '', '1.4');
     wp_enqueue_style('ahc_lang_css');
 
+	
+	wp_register_script( 'slimselect_js', plugins_url('js/slimselect.min.js',AHCFREE_PLUGIN_MAIN_FILE), null, null, true );
+	wp_enqueue_script('slimselect_js');
+
+
+	wp_register_style( 'slimselect', plugins_url('css/slimselect.min.css',AHCFREE_PLUGIN_MAIN_FILE));
+	wp_enqueue_style('slimselect');
+	
     wp_register_style('ahc_bootstrap_css', plugins_url('/lib/bootstrap/css/bootstrap.min.css',AHCFREE_PLUGIN_MAIN_FILE), '', '1.21');
     wp_enqueue_style('ahc_bootstrap_css');
 
@@ -2828,55 +2802,46 @@ function ahcfree_include_scripts() {
     wp_register_style('jquery_date_css', plugins_url('/css/datepicker.css', AHCFREE_PLUGIN_MAIN_FILE), '', '1.21');
     wp_enqueue_style('jquery_date_css');
     
-    /* map */
-    wp_register_style('jquery_leaflet_css', plugins_url('/css/leaflet.css', AHCFREE_PLUGIN_MAIN_FILE), '', '1.21');
-    wp_enqueue_style('jquery_leaflet_css');
-    wp_register_script('ahc_leaflet_js', plugins_url('/js/leaflet.js', AHCFREE_PLUGIN_MAIN_FILE), '', '1.21');
-    wp_enqueue_script('ahc_leaflet_js');
+   
     
     wp_enqueue_script( 'jquery-ui-datepicker', array( 'jquery' ) );
-    wp_register_script('ahc_main_js', plugins_url('/js/ahcfree_js_scripts.js', AHCFREE_PLUGIN_MAIN_FILE), '', '1.21');
+    wp_register_script('ahc_main_js', plugins_url('/js/ahcfree_js_scripts.js', AHCFREE_PLUGIN_MAIN_FILE), '', '2.5');
     wp_enqueue_script('ahc_main_js');
 
     wp_localize_script('ahc_main_js', 'ahc_ajax', array('ajax_url' => admin_url('admin-ajax.php')));
 
-    wp_register_script('ahc_Chart_js', plugins_url('/lib/Chart_js/Chart.min.js', AHCFREE_PLUGIN_MAIN_FILE), '', '1.21');
-    wp_enqueue_script('ahc_Chart_js');
+   
 
-    /*wp_register_script('ahc_google_maps', 'https://maps.googleapis.com/maps/api/js?key=AIzaSyB0fRgC_3Wmp1PY5ZsuzK8VEooiUvVQq3Q&sensor=false');
-    wp_enqueue_script('ahc_google_maps');*/
+    
+	
 
-
-    // jqplot
-    wp_register_style('jqueryjqplotmincss', plugins_url('/css/jquery.jqplot.min.css?ver=1.0.8', AHCFREE_PLUGIN_MAIN_FILE), '', '1.21');
-    wp_enqueue_style('jqueryjqplotmincss');
-
-    wp_register_script('jqueryjqplotmin', plugins_url('/js/jquery.jqplot.min.js?ver=0.8.3', AHCFREE_PLUGIN_MAIN_FILE), '', '1.21');
-    wp_enqueue_script('jqueryjqplotmin');
-
-    wp_register_script('jqplotdateAxisRenderermin', plugins_url('/js/jqplot.dateAxisRenderer.min.js?ver=0.8.3', AHCFREE_PLUGIN_MAIN_FILE), '', '1.21');
-    wp_enqueue_script('jqplotdateAxisRenderermin');
-
-    wp_register_script('jqplotcanvasAxisTickRenderermin', plugins_url('/js/jqplot.canvasAxisTickRenderer.min.js?ver=0.8.3', AHCFREE_PLUGIN_MAIN_FILE), '', '1.21');
-    wp_enqueue_script('jqplotcanvasAxisTickRenderermin');
-
-    wp_register_script('jqplotcanvasAxisLabelRenderermin', plugins_url('/js/jqplot.canvasAxisLabelRenderer.min.js?ver=0.8.3', AHCFREE_PLUGIN_MAIN_FILE), '', '1.21');
-    wp_enqueue_script('jqplotcanvasAxisLabelRenderermin');
-
-    wp_register_script('jqplot.canvasTextRenderer.min', plugins_url('/js/jqplot.canvasTextRenderer.min.js?ver=0.8.3', AHCFREE_PLUGIN_MAIN_FILE), '', '1.21');
-    wp_enqueue_script('jqplot.canvasTextRenderer.min');
-
-
-
-    wp_register_script('jqplothighlightermin', plugins_url('/js/jqplot.highlighter.min.js?ver=0.8.3', AHCFREE_PLUGIN_MAIN_FILE), '', '1.21');
-    wp_enqueue_script('jqplothighlightermin');
-
-    wp_register_script('jqplot.pieRenderer.min', plugins_url('/js/jqplot.pieRenderer.min.js?ver=0.8.3', AHCFREE_PLUGIN_MAIN_FILE), '', '1.21');
-    wp_enqueue_script('jqplot.pieRenderer.min');
-
-    wp_register_script('jqplot.enhancedLegendRenderer.min', plugins_url('/js/jqplot.enhancedLegendRenderer.min.js?ver=0.8.3', AHCFREE_PLUGIN_MAIN_FILE), '', '1.21');
-    wp_enqueue_script('jqplot.enhancedLegendRenderer.min');
 }
+
+
+
+function ahcfree_settings_scripts() {
+
+
+	wp_register_style('ahc_bootstrap_css', plugins_url('/lib/bootstrap/css/bootstrap.min.css',AHCFREE_PLUGIN_MAIN_FILE), '', '1.21');
+    wp_enqueue_style('ahc_bootstrap_css');
+
+    wp_enqueue_script('jquery');
+
+    wp_register_script('ahc_bootstrap_js', plugins_url('/lib/bootstrap/js/bootstrap.min.js',AHCFREE_PLUGIN_MAIN_FILE), '', '1.21');
+    wp_enqueue_script('ahc_bootstrap_js');
+
+	wp_register_script( 'slimselect_js', plugins_url('js/slimselect.min.js',AHCFREE_PLUGIN_MAIN_FILE), null, null, true );
+	wp_enqueue_script('slimselect_js');
+
+
+	wp_register_style( 'slimselect', plugins_url('css/slimselect.min.css',AHCFREE_PLUGIN_MAIN_FILE));
+	wp_enqueue_style('slimselect');
+	
+  
+   
+}
+
+
 
 //--------------------------------------------
 //---------------------------------------------Add button to the admin bar
@@ -2903,223 +2868,12 @@ function ahcfree_vtrtsp_plugin_add_settings_link($links) {
     return $links;
 }
 
-//------------------------------------------------------------------------
-// --------------------------------------- Create front-end widget
-// Creating the widget 
-class vtrtsfree_widget extends WP_Widget {
-
-    function __construct() {
-        parent::__construct(
-// Base ID of your widget
-                'vtrtsfree_widget',
-// Widget name will appear in UI
-                __('Visitor Traffic', 'wpb_widget_domain'),
-// Widget description
-                array('description' => __('Display your site statistics', 'wpb_widget_domain'),)
-        );
-    }
-
-// Creating widget front-end
-// This is where the action happens
-    public function widget($args, $instance) {
-        $title = apply_filters('widget_title', $instance['title']);
-// before and after widget arguments are defined by themes
-        echo $args['before_widget'];
-        if (!empty($title))
-            echo $args['before_title'] . $title . $args['after_title'];
-
-
-        $ahc_sum_stats = ahcfree_get_summary_statistics();
-
-
-// This is where you run the code and display the output
-        echo '<ul style="list-style:none; ' . $instance['fontTypeCombo'] . '; font-size:' . $instance['fontSizeCombo'] . 'px">';
-        if ($instance['display_onlineusers'] == 1 or $instance['display_onlineusers'] == '1') {
-            $online_img_path = plugins_url('/images/live.gif', AHCFREE_PLUGIN_MAIN_FILE);
-            echo '<li><b style="color:#' . $instance['display_titlecolor'] . '">Users online: </b><span style="color:#' . $instance['display_valuescolor'] . '">' . ahcfree_countOnlineusers() . '</span>&nbsp;<img src="' . $online_img_path . '" /></li>';
-        }
-        if ($instance['display_visitorstoday'] == 1 or $instance['display_visitorstoday'] == '1') {
-            echo '<li><b style="color:#' . $instance['display_titlecolor'] . '">Visitors today : </b><span style="color:#' . $instance['display_valuescolor'] . '">' . ahc_free_NumFormat($ahc_sum_stats['today']['visitors']) . '</span></li>';
-        }
-        if ($instance['display_pageviewtoday'] == 1 or $instance['display_pageviewtoday'] == '1') {
-            echo '<li><b style="color:#' . $instance['display_titlecolor'] . '">Page views today : </b><span style="color:#' . $instance['display_valuescolor'] . '">' . ahc_free_NumFormat($ahc_sum_stats['today']['visits']) . '</span></li>';
-        }
-
-        if ($instance['display_totalvisitors'] == 1 or $instance['display_totalvisitors'] == '1') {
-            echo '<li><b style="color:#' . $instance['display_titlecolor'] . '">Total visitors : </b><span style="color:#' . $instance['display_valuescolor'] . '">' . ahc_free_NumFormat($ahc_sum_stats['total']['visitors']) . '</span></li>';
-        }
-
-        if ($instance['display_totalpageview'] == 1 or $instance['display_totalpageview'] == '1') {
-            echo '<li><b style="color:#' . $instance['display_titlecolor'] . '">Total page view: </b><span style="color:#' . $instance['display_valuescolor'] . '">' . ahc_free_NumFormat($ahc_sum_stats['total']['visits']) . '</span></li>';
-        }
-
-
-        echo '</ul>';
-        echo $args['after_widget'];
-    }
-
-// Widget Backend 
-    public function form($instance) {
-        extract($instance);
-
-        if (isset($instance['title'])) {
-            $title = $instance['title'];
-        } else {
-            $title = __('Site Statistics', 'wpb_widget_domain');
-        }
-		// Widget admin form
-
-
-		$fontTypeCombo = (isset($fontTypeCombo)) ? $fontTypeCombo : '';
-		$display_valuescolor = (isset($display_valuescolor)) ? $display_valuescolor : '';
-		$display_titlecolor = (isset($display_titlecolor)) ? $display_titlecolor : '';
- 
-
-        ?>
-
-        <link href='https://fonts.googleapis.com/css?family=Allura' rel='stylesheet' type='text/css'>
-        <link href='https://fonts.googleapis.com/css?family=Dynalight' rel='stylesheet' type='text/css'> 
-
-        <script src="//ajax.googleapis.com/ajax/libs/webfont/1.4.7/webfont.js"></script>
-        <script type="text/javascript" src="<?php echo plugins_url('/lib/jscolor/jscolor.js', AHCFREE_PLUGIN_MAIN_FILE) ?>"></script>
-        <script>
-            WebFont.load({
-                google: {
-                    families: ['Allura', 'Dynalight']
-                }
-            });
 
 
 
-        </script> 
-
-        <style type="text/css">
-            .Allura { font-family: Allura, cursive ; }
-            .Dynalight { font-family: Dynalight, cursive; }    
-            .verdana{ font-family:Verdana, Geneva, sans-serif;}
-            .TimesNew{ font-family:"Times New Roman", Times, serif;}
-            .Arial{font-family:Arial, Helvetica, sans-serif;}
-            .Courier{font-family:"Courier New", Courier, monospace;}
-            .TrebuchetMS{font-family:"Trebuchet MS", Arial, Helvetica, sans-serif;}
-            .Tahoma{font-family:Tahoma, Geneva, sans-serif}
-
-            #picker {
-                margin:0;
-                padding:0;
-                border:0;
-                width:70px;
-                height:20px;
-                border-right:20px solid green;
-                line-height:20px;
-            }
-
-        </style>
-        <p>
-            <label for="<?php echo $this->get_field_id('title'); ?>"><?php _e('Widget Title:'); ?></label> 
-            <input class="widefat" id="<?php echo $this->get_field_id('title'); ?>" name="<?php echo $this->get_field_name('title'); ?>" type="text" value="<?php echo esc_attr($title); ?>" />
-        </p>
-
-        <p>
-            <label for="<?php echo $this->get_field_id('display_titlecolor'); ?>"><?php _e('Title Color:'); ?></label> 
-            <input class="color widefat" id="<?php echo $this->get_field_id('display_titlecolor'); ?>" name="<?php echo $this->get_field_name('display_titlecolor'); ?>" style="border:#CCC solid 1px" value="<?php echo esc_attr($display_titlecolor); ?>" >
-        </p>
-
-        <p>
-            <label for="<?php echo $this->get_field_id('display_valuescolor'); ?>"><?php _e('Value Color:'); ?></label> 
-            <input class="color widefat" style="border:#CCC solid 1px" id="<?php echo $this->get_field_id('display_valuescolor'); ?>" name="<?php echo $this->get_field_name('display_valuescolor'); ?>" value="<?php echo esc_attr($display_valuescolor); ?>" >
-        </p>
-
-
-        <p>
-            <label for="<?php echo $this->get_field_id('fontTypeCombo'); ?>"><?php _e('Font Type:'); ?></label>
-            <select class="widefat" id="<?php echo $this->get_field_id('fontTypeCombo'); ?>" name="<?php echo $this->get_field_name('fontTypeCombo'); ?>">
-                <optgroup class='verdana'>
-                    <option <?php selected($fontTypeCombo, 'font-family:Verdana, Geneva, sans-serif'); ?> value="font-family:Verdana, Geneva, sans-serif">Verdana</option>
-                </optgroup>
-
-                <optgroup class='TimesNew'>
-                    <option <?php selected($fontTypeCombo, "font-family:'Times New Roman', Times, serif"); ?> value="font-family:'Times New Roman', Times, serif">Times New Roman</option>
-                </optgroup>
-
-                <optgroup class='Arial'>
-                    <option <?php selected($fontTypeCombo, "font-family:Arial, Helvetica, sans-serif"); ?> value="font-family:Arial, Helvetica, sans-serif">Arial</option>
-                </optgroup>
-
-                <optgroup class='Tahoma'>
-                    <option <?php selected($fontTypeCombo, "font-family:Tahoma, Geneva, sans-serif"); ?> value="font-family:Tahoma, Geneva, sans-serif">Tahoma</option>
-                </optgroup>
-
-                <optgroup class='Courier'>
-                    <option <?php selected($fontTypeCombo, "font-family:'Courier New', Courier, monospace"); ?> value="font-family:'Courier New', Courier, monospace">Courier</option>
-                </optgroup>
-
-                <optgroup class='TrebuchetMS'>
-                    <option <?php selected($fontTypeCombo, "font-family:'Trebuchet MS', Arial, Helvetica, sans-serif"); ?> value="font-family:'Trebuchet MS', Arial, Helvetica, sans-serif">Trebuchet MS</option>
-                </optgroup>
-
-
-            </select>
-
-        </p>
-        <label for="<?php echo $this->get_field_id('fontSizeCombo'); ?>"><?php _e('Font Size:'); ?></label>
-        <select class="widefat" id="<?php echo $this->get_field_id('fontSizeCombo'); ?>" name="<?php echo $this->get_field_name('fontSizeCombo'); ?>">
-            <?php
-            for ($fs = 8; $fs <= 22; $fs++) {
-				$fontSizeCombo = (isset($fontSizeCombo)) ? $fontSizeCombo : '';
-                ?>
-                <option value="<?php echo $fs ?>" <?php selected($fontSizeCombo, $fs); ?>><?php echo $fs; ?>px</option>
-            <?php } ?>
-        </select>
-        <p>
-
-        </p>
-
-        <p><em>Display :</em></p>
-		<?php
-		$display_onlineusers = isset($display_onlineusers) ? $display_onlineusers : '0';
-		$display_visitorstoday = isset($display_visitorstoday) ? $display_visitorstoday : '0';
-		$display_pageviewtoday = isset($display_pageviewtoday) ? $display_pageviewtoday : '0';
-		$display_totalpageview = isset($display_totalpageview) ? $display_totalpageview : '0';
-		$display_totalvisitors = isset($display_totalvisitors) ? $display_totalvisitors : '0';
-		?>
-
-        <p>    
-            <input class="widefat" id="<?php echo $this->get_field_id('display_onlineusers'); ?>" name="<?php echo $this->get_field_name('display_onlineusers'); ?>" type="checkbox" value="1" <?php checked($display_onlineusers, '1'); ?> />&nbsp;<label for="<?php echo $this->get_field_id('display_onlineusers'); ?>">Users Online</label>
-        </p>
-        <p>
-            <input class="widefat" id="<?php echo $this->get_field_id('display_visitorstoday'); ?>" name="<?php echo $this->get_field_name('display_visitorstoday'); ?>" type="checkbox" value="1" <?php checked($display_visitorstoday, '1'); ?>/>&nbsp;<label for="<?php echo $this->get_field_id('display_visitorstoday'); ?>">Visitors Today</label>
-        </p>
-        <p>
-            <input class="widefat" id="<?php echo $this->get_field_id('display_pageviewtoday'); ?>" name="<?php echo $this->get_field_name('display_pageviewtoday'); ?>" type="checkbox" value="1" <?php checked($display_pageviewtoday, '1'); ?>/>&nbsp;<label for="<?php echo $this->get_field_id('display_pageviewtoday'); ?>">Page Views Today</label>
-        </p>
-        <p>
-            <input class="widefat" id="<?php echo $this->get_field_id('display_totalpageview'); ?>" name="<?php echo $this->get_field_name('display_totalpageview'); ?>" type="checkbox" value="1" <?php checked($display_totalpageview, '1'); ?> />&nbsp;<label for="<?php echo $this->get_field_id('display_totalpageview'); ?>">Total Page Views</label>
-        </p>
-        <p>
-            <input class="widefat" id="<?php echo $this->get_field_id('display_totalvisitors'); ?>" name="<?php echo $this->get_field_name('display_totalvisitors'); ?>" type="checkbox" value="1" <?php checked($display_totalvisitors, '1'); ?>/>&nbsp;<label for="<?php echo $this->get_field_id('display_totalvisitors'); ?>">Total Visitors</label>
-        </p>
-        </p>
-        <?php
-    }
-
-// Updating widget replacing old instances with new
-    public function update($new_instance, $old_instance) {
-
-        return $new_instance;
-    }
-
-}
-
-// Class vtrtsfree_widget ends here
-// Register and load the widget
-function ahcfree_wpb_load_widget() {
-    register_widget('vtrtsfree_widget');
-}
-
-add_action('widgets_init', 'ahcfree_wpb_load_widget');
 
 function ahcfree_get_hits_by_custom_duration_callback(){
-    $hits_duration = intval($_POST['hits_duration']);
+    $hits_duration = ahc_free_sanitize_text_or_array_field($_POST['hits_duration']);
     $custom_timezone_offset = ahcfree_get_current_timezone_offset();
     $custom_timezone = new DateTimeZone(ahcfree_get_timezone_string());
     
@@ -3408,16 +3162,26 @@ function ahcfree_getFormattedDate($date,$format="")
 add_action("wp_ajax_traffic_by_title","ahcfree_traffic_by_title_callback");
 function ahcfree_traffic_by_title_callback()
 {
-	if(isset($_REQUEST['page']) &&$_REQUEST['page']=="all")
+	if(isset($_REQUEST['page']) && $_REQUEST['page']=="all")
 	{
-		$res =ahcfree_get_traffic_by_title(1,false,"","",$_REQUEST['search']['value']);
+		
+		$search_value = ahc_free_sanitize_text_or_array_field($_REQUEST['search']['value']);
+		
+		$search_page = ahc_free_sanitize_text_or_array_field($search_value);
+		
+		$res =ahcfree_get_traffic_by_title(1,false,"","",$search_page);
 		echo json_encode($res);
 		exit;
 	}
 	else
 	{
-		$cnt = ahcfree_get_traffic_by_title("",true,"","",$_REQUEST['search']['value']);
-		$tTitles = ahcfree_get_traffic_by_title("",false,$_REQUEST['start'],$_REQUEST['length'],$_REQUEST['search']['value']);
+		$search_page = ahc_free_sanitize_text_or_array_field($_REQUEST['search']['value']);
+		$search_start = ahc_free_sanitize_text_or_array_field($_REQUEST['start']);
+		$search_length = ahc_free_sanitize_text_or_array_field($_REQUEST['length']);
+		
+		$cnt = ahcfree_get_traffic_by_title("",true,"","",$search_page);
+		
+		$tTitles = ahcfree_get_traffic_by_title("",false,$search_start,$search_length,$search_page);
 	
 		$arr["draw"]= 0;
 		$arr["recordsTotal"]= $cnt;   
@@ -3439,7 +3203,12 @@ function ahcfree_traffic_by_countries_callback()
 	}
 	else
 	{
-		$tTitles = ahcfree_get_top_countries(0,$_REQUEST['start'],$_REQUEST['length'],"",false);
+		
+		$search_start = ahc_free_sanitize_text_or_array_field($_REQUEST['start']);
+		$search_length = ahc_free_sanitize_text_or_array_field($_REQUEST['length']);
+		
+		
+		$tTitles = ahcfree_get_top_countries(0,$search_start,$search_length,"",false);
 		$cnt = ahcfree_get_top_countries(0,"","","",true);
 		
 		$arr["draw"]= 0;
@@ -3456,14 +3225,25 @@ function ahcfree_recent_visitor_by_ip_callback()
 {
 	if(isset($_REQUEST['page']) && $_REQUEST['page']=="all")
 	{
-		$res = ahcfree_get_recent_visitors(1,false,"","",$_REQUEST['fdt'],$_REQUEST['tdt'],$_REQUEST['ip']);
+		
+		$ip = ahc_free_sanitize_text_or_array_field($_REQUEST['ip']);
+		$fdt = ahc_free_sanitize_text_or_array_field($_REQUEST['fdt']);
+		$tdt = ahc_free_sanitize_text_or_array_field($_REQUEST['tdt']);
+		
+		$res = ahcfree_get_recent_visitors(1,false,"","",$fdt,$tdt,$ip);
 		echo json_encode($res);
 		exit;
 	}
 	else
 	{
-		$cnt = ahcfree_get_recent_visitors("",true,"","",$_REQUEST['fdt'],$_REQUEST['tdt'],$_REQUEST['ip']);
-		$recentVisitors = ahcfree_get_recent_visitors("",false,$_REQUEST['start'],$_REQUEST['length'],$_REQUEST['fdt'],$_REQUEST['tdt'],$_REQUEST['ip']);
+		$ip = ahc_free_sanitize_text_or_array_field($_REQUEST['ip']);
+		$fdt = ahc_free_sanitize_text_or_array_field($_REQUEST['fdt']);
+		$tdt = ahc_free_sanitize_text_or_array_field($_REQUEST['tdt']);
+		$start = ahc_free_sanitize_text_or_array_field($_REQUEST['start']);
+		$length = ahc_free_sanitize_text_or_array_field($_REQUEST['length']);
+		
+		$cnt = ahcfree_get_recent_visitors("",true,"","",$fdt,$tdt,$ip);
+		$recentVisitors = ahcfree_get_recent_visitors("",false,$start,$length,$fdt,$tdt,$ip);
 		
 		
 		$arr["draw"]= 0;
@@ -3479,14 +3259,26 @@ function ahcfree_latest_search_words_callback()
 {
 	if(isset($_REQUEST['page']) && $_REQUEST['page']=="all")
 	{
-		$res = ahcfree_get_latest_search_key_words_used(1,false,"","",$_REQUEST['fdt'],$_REQUEST['tdt']);
+		
+		$fdt = ahc_free_sanitize_text_or_array_field($_REQUEST['fdt']);
+		$tdt = ahc_free_sanitize_text_or_array_field($_REQUEST['tdt']);
+
+		
+		$res = ahcfree_get_latest_search_key_words_used(1,false,"","",$fdt,$tdt);
 		echo json_encode($res);
 		exit;
 	}
 	else
 	{
-		$cnt = ahcfree_get_latest_search_key_words_used("",true,"","",$_REQUEST['fdt'],$_REQUEST['tdt']);
-		$recentVisitors = ahcfree_get_latest_search_key_words_used("",false,$_REQUEST['start'],$_REQUEST['length'],$_REQUEST['fdt'],$_REQUEST['tdt']);
+	
+		$fdt = ahc_free_sanitize_text_or_array_field($_REQUEST['fdt']);
+		$tdt = ahc_free_sanitize_text_or_array_field($_REQUEST['tdt']);
+		$start = ahc_free_sanitize_text_or_array_field($_REQUEST['start']);
+		$length = ahc_free_sanitize_text_or_array_field($_REQUEST['length']);
+		
+		
+		$cnt = ahcfree_get_latest_search_key_words_used("",true,"","",$fdt,$tdt);
+		$recentVisitors = ahcfree_get_latest_search_key_words_used("",false,$start,$length,$fdt,$tdt);
 		
 		$arr["draw"]= 0;
 		$arr["recordsTotal"]= $cnt;   
@@ -3501,14 +3293,23 @@ function ahcfree_today_traffic_index_callback()
 {
 	if(isset($_REQUEST['page']) && $_REQUEST['page']=="all")
 	{
-		$res = ahcfree_get_vsitors_by_country(1,false,"","",$_REQUEST['fdt'],$_REQUEST['tdt']);
+		$fdt = ahc_free_sanitize_text_or_array_field($_REQUEST['fdt']);
+		$tdt = ahc_free_sanitize_text_or_array_field($_REQUEST['tdt']);
+		
+		
+		$res = ahcfree_get_vsitors_by_country(1,false,"","",$fdt,$tdt);
 		echo json_encode($res);
 		exit;
 	}
 	else
 	{
-		$cnt = ahcfree_get_vsitors_by_country("",true,"","",$_REQUEST['fdt'],$_REQUEST['tdt']);
-		$countries = ahcfree_get_vsitors_by_country("",false,$_REQUEST['start'],$_REQUEST['length'],$_REQUEST['fdt'],$_REQUEST['tdt']);
+		$fdt = ahc_free_sanitize_text_or_array_field($_REQUEST['fdt']);
+		$tdt = ahc_free_sanitize_text_or_array_field($_REQUEST['tdt']);
+		$start = ahc_free_sanitize_text_or_array_field($_REQUEST['start']);
+		$length = ahc_free_sanitize_text_or_array_field($_REQUEST['length']);
+		
+		$cnt = ahcfree_get_vsitors_by_country("",true,"","",$fdt,$tdt);
+		$countries = ahcfree_get_vsitors_by_country("",false,$start,$length,$fdt,$tdt);
 		
 		$arr["draw"]= 0;
 		$arr["recordsTotal"]= $cnt;   
@@ -3523,15 +3324,24 @@ function ahcfree_visits_time_graph_callback()
 {
 	if(isset($_REQUEST['page']) && $_REQUEST['page']=="all")
 	{
+		$fdt = ahc_free_sanitize_text_or_array_field($_REQUEST['fdt']);
+		$tdt = ahc_free_sanitize_text_or_array_field($_REQUEST['tdt']);
 		
-		$times = ahcfree_get_time_visits(1,"","",$_REQUEST['fdt'],$_REQUEST['tdt']);
+		
+		$times = ahcfree_get_time_visits(1,"","",$fdt,$tdt);
 		echo json_encode($times);
 		exit;
 	}
 	else
 	{
 		
-		$times = ahcfree_get_time_visits("",$_REQUEST['start'],$_REQUEST['length'],$_REQUEST['fdt'],$_REQUEST['tdt']);
+		$fdt = ahc_free_sanitize_text_or_array_field($_REQUEST['fdt']);
+		$tdt = ahc_free_sanitize_text_or_array_field($_REQUEST['tdt']);
+		$start = ahc_free_sanitize_text_or_array_field($_REQUEST['start']);
+		$length = ahc_free_sanitize_text_or_array_field($_REQUEST['length']);
+		
+		
+		$times = ahcfree_get_time_visits("",$start,$length,$fdt,$tdt);
 		//$res = ahcfree_get_time_visits("","","",$_REQUEST['fdt'],$_REQUEST['tdt']);
 		$cnt = 24;
 		$arr["draw"]= 0;
@@ -3542,4 +3352,171 @@ function ahcfree_visits_time_graph_callback()
 		exit;
 	}
 }
+
+//------------------------------------------------------------------------
+// --------------------------------------- Create front-end widget
+// Creating the widget 
+class ahcfree_vtrts_widget extends WP_Widget {
+
+    function __construct() {
+        parent::__construct(
+// Base ID of your widget
+                'ahcfree_vtrts_widget',
+// Widget name will appear in UI
+                __('Visitor Traffic', 'wpb_widget_domain'),
+// Widget description
+                array('description' => __('Display your site statistics', 'wpb_widget_domain'),)
+        );
+    }
+
+// Creating widget front-end
+// This is where the action happens
+    public function widget($args, $instance) {
+        $title = apply_filters('widget_title', $instance['title']);
+// before and after widget arguments are defined by themes
+        echo $args['before_widget'];
+        if (!empty($title))
+            echo $args['before_title'] . $title . $args['after_title'];
+
+
+        $ahc_sum_stats = ahcfree_get_summary_statistics();
+
+
+// This is where you run the code and display the output
+        echo '<ul style="list-style:none; ' . $instance['fontTypeCombo'] . '; font-size:' . $instance['fontSizeCombo'] . 'px">';
+        
+        if ($instance['display_visitorstoday'] == 1 or $instance['display_visitorstoday'] == '1') {
+            echo '<li><b style="color:#' . $instance['display_titlecolor'] . '">Visitors today : </b><span style="color:#' . $instance['display_valuescolor'] . '">' . ahcfree_NumFormat($ahc_sum_stats['today']['visitors']) . '</span></li>';
+        }
+        if ($instance['display_pageviewtoday'] == 1 or $instance['display_pageviewtoday'] == '1') {
+            echo '<li><b style="color:#' . $instance['display_titlecolor'] . '">Page views today : </b><span style="color:#' . $instance['display_valuescolor'] . '">' . ahcfree_NumFormat($ahc_sum_stats['today']['visits']) . '</span></li>';
+        }
+
+        if ($instance['display_totalvisitors'] == 1 or $instance['display_totalvisitors'] == '1') {
+            echo '<li><b style="color:#' . $instance['display_titlecolor'] . '">Total visitors : </b><span style="color:#' . $instance['display_valuescolor'] . '">' . ahcfree_NumFormat($ahc_sum_stats['total']['visitors']) . '</span></li>';
+        }
+
+        if ($instance['display_totalpageview'] == 1 or $instance['display_totalpageview'] == '1') {
+            echo '<li><b style="color:#' . $instance['display_titlecolor'] . '">Total page view: </b><span style="color:#' . $instance['display_valuescolor'] . '">' . ahcfree_NumFormat($ahc_sum_stats['total']['visits']) . '</span></li>';
+        }
+
+
+        echo '</ul>';
+        echo $args['after_widget'];
+    }
+
+// Widget Backend 
+    public function form($instance) {
+        extract($instance);
+
+        if (isset($instance['title'])) {
+            $title = $instance['title'];
+        } else {
+            $title = __('Site Statistics', 'wpb_widget_domain');
+        }
+// Widget admin form
+
+		$fontTypeCombo = (isset($fontTypeCombo)) ? $fontTypeCombo : '';
+		$display_valuescolor = (isset($display_valuescolor)) ? $display_valuescolor : '';
+		$display_titlecolor = (isset($display_titlecolor)) ? $display_titlecolor : '';
+ 
+ 
+        ?>
+
+        
+        <p>
+            <label for="<?php echo $this->get_field_id('title'); ?>"><?php _e('Widget Title:'); ?></label> 
+            <input class="widefat" id="<?php echo $this->get_field_id('title'); ?>" name="<?php echo $this->get_field_name('title'); ?>" type="text" value="<?php echo esc_attr($title); ?>" />
+        </p>
+
+      
+      
+
+
+        <p>
+            <label for="<?php echo $this->get_field_id('fontTypeCombo'); ?>"><?php _e('Font Type:'); ?></label>
+            <select class="widefat" id="<?php echo $this->get_field_id('fontTypeCombo'); ?>" name="<?php echo $this->get_field_name('fontTypeCombo'); ?>">
+                <optgroup class='verdana'>
+                    <option <?php selected($fontTypeCombo, 'font-family:Verdana, Geneva, sans-serif'); ?> value="font-family:Verdana, Geneva, sans-serif">Verdana</option>
+                </optgroup>
+
+                <optgroup class='TimesNew'>
+                    <option <?php selected($fontTypeCombo, "font-family:'Times New Roman', Times, serif"); ?> value="font-family:'Times New Roman', Times, serif">Times New Roman</option>
+                </optgroup>
+
+                <optgroup class='Arial'>
+                    <option <?php selected($fontTypeCombo, "font-family:Arial, Helvetica, sans-serif"); ?> value="font-family:Arial, Helvetica, sans-serif">Arial</option>
+                </optgroup>
+
+                <optgroup class='Tahoma'>
+                    <option <?php selected($fontTypeCombo, "font-family:Tahoma, Geneva, sans-serif"); ?> value="font-family:Tahoma, Geneva, sans-serif">Tahoma</option>
+                </optgroup>
+
+                <optgroup class='Courier'>
+                    <option <?php selected($fontTypeCombo, "font-family:'Courier New', Courier, monospace"); ?> value="font-family:'Courier New', Courier, monospace">Courier</option>
+                </optgroup>
+
+                <optgroup class='TrebuchetMS'>
+                    <option <?php selected($fontTypeCombo, "font-family:'Trebuchet MS', Arial, Helvetica, sans-serif"); ?> value="font-family:'Trebuchet MS', Arial, Helvetica, sans-serif">Trebuchet MS</option>
+                </optgroup>
+
+
+            </select>
+
+        </p>
+        <label for="<?php echo $this->get_field_id('fontSizeCombo'); ?>"><?php _e('Font Size:'); ?></label>
+        <select class="widefat" id="<?php echo $this->get_field_id('fontSizeCombo'); ?>" name="<?php echo $this->get_field_name('fontSizeCombo'); ?>">
+            <?php
+            for ($fs = 8; $fs <= 22; $fs++) {
+				$fontSizeCombo = (isset($fontSizeCombo)) ? $fontSizeCombo : '';
+                ?>
+                <option value="<?php echo $fs ?>" <?php selected($fontSizeCombo, $fs); ?>><?php echo $fs; ?>px</option>
+            <?php } ?>
+        </select>
+        <p>
+
+        </p>
+
+        <p><em>Display :</em></p>
+		<?php
+		$display_onlineusers = isset($display_onlineusers) ? $display_onlineusers : '0';
+		$display_visitorstoday = isset($display_visitorstoday) ? $display_visitorstoday : '0';
+		$display_pageviewtoday = isset($display_pageviewtoday) ? $display_pageviewtoday : '0';
+		$display_totalpageview = isset($display_totalpageview) ? $display_totalpageview : '0';
+		$display_totalvisitors = isset($display_totalvisitors) ? $display_totalvisitors : '0';
+		?>
+
+        
+        <p>
+            <input class="widefat" id="<?php echo $this->get_field_id('display_visitorstoday'); ?>" name="<?php echo $this->get_field_name('display_visitorstoday'); ?>" type="checkbox" value="1" <?php checked($display_visitorstoday, '1'); ?>/>&nbsp;<label for="<?php echo $this->get_field_id('display_visitorstoday'); ?>">Visitors Today</label>
+        </p>
+        <p>
+            <input class="widefat" id="<?php echo $this->get_field_id('display_pageviewtoday'); ?>" name="<?php echo $this->get_field_name('display_pageviewtoday'); ?>" type="checkbox" value="1" <?php checked($display_pageviewtoday, '1'); ?>/>&nbsp;<label for="<?php echo $this->get_field_id('display_pageviewtoday'); ?>">Page Views Today</label>
+        </p>
+        <p>
+            <input class="widefat" id="<?php echo $this->get_field_id('display_totalpageview'); ?>" name="<?php echo $this->get_field_name('display_totalpageview'); ?>" type="checkbox" value="1" <?php checked($display_totalpageview, '1'); ?> />&nbsp;<label for="<?php echo $this->get_field_id('display_totalpageview'); ?>">Total Page Views</label>
+        </p>
+        <p>
+            <input class="widefat" id="<?php echo $this->get_field_id('display_totalvisitors'); ?>" name="<?php echo $this->get_field_name('display_totalvisitors'); ?>" type="checkbox" value="1" <?php checked($display_totalvisitors, '1'); ?>/>&nbsp;<label for="<?php echo $this->get_field_id('display_totalvisitors'); ?>">Total Visitors</label>
+        </p>
+        
+        <?php
+    }
+
+// Updating widget replacing old instances with new
+    public function update($new_instance, $old_instance) {
+
+        return $new_instance;
+    }
+
+}
+
+// Class ahcfree_vtrts_widget ends here
+// Register and load the widget
+function ahcfree_wpb_load_widget() {
+    register_widget('ahcfree_vtrts_widget');
+}
+
+add_action('widgets_init', 'ahcfree_wpb_load_widget');
+
 ?>

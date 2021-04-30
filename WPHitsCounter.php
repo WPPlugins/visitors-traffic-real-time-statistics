@@ -51,7 +51,7 @@ class WPHitsCounter {
 
 	$this->userAgent = $_SERVER['HTTP_USER_AGENT'];
 
-	$this->pageId = (isset($page_id)) ? $page_id : $_GET['page_id'];
+	$this->pageId = (isset($page_id)) ? $page_id : ahc_free_sanitize_text_or_array_field($_GET['page_id']);
 
 	$this->pageTitle = $page_title;
 

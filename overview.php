@@ -1,7 +1,3 @@
-<link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.2.0/css/bootstrap.min.css">
-<!-- Latest compiled and minified JavaScript -->
-<script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.2.0/js/bootstrap.min.js"></script>
-
 <?php
 
 
@@ -160,7 +156,7 @@ var dateTime = day+' '+monthNames[d.getMonth()]+' '+year+', '+hour+':'+minute+':
     <div class="row">
         <div class="col-lg-12">
             
-            <div class="panel" >
+            <div class="panel" style="background-color:white">
                  <h2 class="box-heading">
 					 <?php 	echo "Traffic Report "; ?></h2>
                  <div class="hits_duration_select">
@@ -184,7 +180,7 @@ var dateTime = day+' '+monthNames[d.getMonth()]+' '+year+', '+hour+':'+minute+':
 					 
 				</div>
                 <div class="panelcontent"  id="visitors_graph_stats" style="width:100% !important; overflow:hidden">
-                    <div id="visitscount" style="height:400px; width:100% !important"></div>
+                    <div id="visitscount" style="height:400px; width:99% !important; "></div>
                 </div>
             </div>
 
@@ -193,23 +189,10 @@ var dateTime = day+' '+monthNames[d.getMonth()]+' '+year+', '+hour+':'+minute+':
     <div class="row">
         <div class="col-lg-8">
             <div class="panel" style="width:100% !important">
-                <h2 class="box-heading"><?php
-                    if (SET_GOOGLE_MAP == 'online') {
-                        echo 'Online users';
-                    } else if(SET_GOOGLE_MAP == 'all'){
-                        echo 'Top 10 countries';
-                    }else if(SET_GOOGLE_MAP == 'this_month'){
-                        echo 'This month visitors';
-                    }else if(SET_GOOGLE_MAP == 'past_month'){
-                        echo 'Past month visitors';
-                    }else
-					{
-						 echo 'Today visitors per country';
-					}
-                    ?></h2>
+                
                 <div class="panelcontent" style="width:100% !important">
 					<a target="_blank" href="https://www.wp-buy.com/product/visitors-traffic-real-time-statistics-pro/?attribute_license=Single%20License%2029$&box=true">
-                     <img width="99%" src="<?php echo plugins_url('/images/map_pro.jpg', AHCFREE_PLUGIN_MAIN_FILE) ?>">
+                     <img width="99%" src="<?php echo plugins_url('/images/geomap_pro.jpg', AHCFREE_PLUGIN_MAIN_FILE) ?>">
 						</a>
                 </div>
             </div>
@@ -233,38 +216,38 @@ var dateTime = day+' '+monthNames[d.getMonth()]+' '+year+', '+hour+':'+minute+':
 						<tbody>
                         <tr>
                             <td><b><?php echo ahc_today ?></b></td>
-                            <td  class="values"><span id="today_visitors"><?php echo ahc_free_NumFormat($ahc_sum_stat['today']['visitors']); ?></span></td>
-                            <td  class="values"><span id="today_visits"><?php echo ahc_free_NumFormat($ahc_sum_stat['today']['visits']); ?></span></td>
+                            <td  class="values"><span id="today_visitors"><?php echo ahcfree_NumFormat($ahc_sum_stat['today']['visitors']); ?></span></td>
+                            <td  class="values"><span id="today_visits"><?php echo ahcfree_NumFormat($ahc_sum_stat['today']['visits']); ?></span></td>
                         </tr>
 
                         <tr>
                             <td><b><?php echo ahc_yesterday ?></b></td>
-                            <td  class="values"><?php echo ahc_free_NumFormat($ahc_sum_stat['yesterday']['visitors']); ?></td>
-                            <td  class="values"><?php echo ahc_free_NumFormat($ahc_sum_stat['yesterday']['visits']); ?></td>
+                            <td  class="values"><?php echo ahcfree_NumFormat($ahc_sum_stat['yesterday']['visitors']); ?></td>
+                            <td  class="values"><?php echo ahcfree_NumFormat($ahc_sum_stat['yesterday']['visits']); ?></td>
                         </tr>
 
                         <tr>
                             <td><b><?php echo ahc_this_week ?></b></td>
-                            <td  class="values"><?php echo ahc_free_NumFormat($ahc_sum_stat['week']['visitors']); ?></td>
-                            <td  class="values"><?php echo ahc_free_NumFormat($ahc_sum_stat['week']['visits']); ?></td>
+                            <td  class="values"><?php echo ahcfree_NumFormat($ahc_sum_stat['week']['visitors']); ?></td>
+                            <td  class="values"><?php echo ahcfree_NumFormat($ahc_sum_stat['week']['visits']); ?></td>
                         </tr>
 
                         <tr>
                             <td><b><?php echo ahc_this_month ?></b></td>
-                            <td  class="values"><?php echo ahc_free_NumFormat($ahc_sum_stat['month']['visitors']); ?></td>
-                            <td  class="values"><?php echo ahc_free_NumFormat($ahc_sum_stat['month']['visits']); ?></td>
+                            <td  class="values"><?php echo ahcfree_NumFormat($ahc_sum_stat['month']['visitors']); ?></td>
+                            <td  class="values"><?php echo ahcfree_NumFormat($ahc_sum_stat['month']['visits']); ?></td>
                         </tr>
 
                         <tr>
                             <td><b><?php echo ahc_this_yesr ?></b></td>
-                            <td  class="values"><?php echo ahc_free_NumFormat($ahc_sum_stat['year']['visitors']); ?></td>
-                            <td  class="values"><?php echo ahc_free_NumFormat($ahc_sum_stat['year']['visits']); ?></td>
+                            <td  class="values"><?php echo ahcfree_NumFormat($ahc_sum_stat['year']['visitors']); ?></td>
+                            <td  class="values"><?php echo ahcfree_NumFormat($ahc_sum_stat['year']['visits']); ?></td>
                         </tr>
 
                         <tr>
                             <td style="color:#090"><strong><b><?php echo ahc_total ?></b></strong></td>
-                            <td  class="values" style="color:#090"><strong><?php echo ahc_free_NumFormat($ahc_sum_stat['total']['visitors']); ?></strong></td>
-                            <td  class="values" style="color:#090"><strong><?php echo ahc_free_NumFormat($ahc_sum_stat['total']['visits']); ?></strong></td>
+                            <td  class="values" style="color:#090"><strong><?php echo ahcfree_NumFormat($ahc_sum_stat['total']['visitors']); ?></strong></td>
+                            <td  class="values" style="color:#090"><strong><?php echo ahcfree_NumFormat($ahc_sum_stat['total']['visits']); ?></strong></td>
                         </tr>
 						</tbody>
                     </table>
@@ -298,7 +281,7 @@ var dateTime = day+' '+monthNames[d.getMonth()]+' '+year+', '+hour+':'+minute+':
                                 <tr>
                                     <td><div>
                                             <span><b><?php echo $ser; ?></b></span></div></td>
-                                    <td class="values"><?php echo ahc_free_NumFormat($v); ?></td>
+                                    <td class="values"><?php echo ahcfree_NumFormat($v); ?></td>
                                    
                                 </tr>
                                 <?php
@@ -307,7 +290,7 @@ var dateTime = day+' '+monthNames[d.getMonth()]+' '+year+', '+hour+':'+minute+':
                         ?>
                         <tr>
                             <td><strong>Total </strong></td>
-                            <td class="values" ><strong id="today_search"><?php echo ahc_free_NumFormat($tot_srch); ?></strong></td>
+                            <td class="values" ><strong id="today_search"><?php echo ahcfree_NumFormat($tot_srch); ?></strong></td>
                             
                         </tr>
 
@@ -398,13 +381,10 @@ var dateTime = day+' '+monthNames[d.getMonth()]+' '+year+', '+hour+':'+minute+':
                 <h2 class="box-heading"><?php echo ahc_browsers ?></h2>
 				<div class="panelcontent" style="width:100% !important">
 					<div class="row">
-								<div class="col-lg-7" >
-									<canvas id="brsBiechartContainer" height="200px"></canvas>
+								<div class="col-lg-12" >
+									<div id="brsPiechartContainer" style=" height: 400px;"></div>
 								</div>
-								<div class="col-lg-5">
-									<div class="legendsContainer" id="browsersLegContainer"></div>
-			
-								</div>
+								
 					
 							
 					</div>
@@ -419,13 +399,10 @@ var dateTime = day+' '+monthNames[d.getMonth()]+' '+year+', '+hour+':'+minute+':
                 <h2 class="box-heading">Search Engines</h2>
 				<div class="panelcontent" style="width:100% !important">
 					<div class="row">
-								<div class="col-lg-7" >
-									<canvas id="srhEngBieChartContainer" height="200px"></canvas>
+								<div class="col-lg-12" >
+									<div id="srhEngBieChartContainer" style=" height: 400px;"></div>
 								</div>
-								<div class="col-lg-5">
-									<div class="legendsContainer" id="srchEngLegContainer">
-			
-								</div>
+								
 					
 							
 					</div>
@@ -437,7 +414,7 @@ var dateTime = day+' '+monthNames[d.getMonth()]+' '+year+', '+hour+':'+minute+':
 			
         </div>
     </div>
-   </div>
+   
     
     <div class="row">
         <?php
@@ -629,7 +606,7 @@ var dateTime = day+' '+monthNames[d.getMonth()]+' '+year+', '+hour+':'+minute+':
                                 <tr>
                                     <td  class="values"><?php echo $t['rank'] ?></td>
                                     <td  class="values"><a href="<?php echo get_permalink($t['til_page_id']); ?>" target="_blank"><?php echo $t['til_page_title'] ?></a></td>
-                                    <td  class="values"><?php echo ahc_free_NumFormat($t['til_hits']); ?></td>
+                                    <td  class="values"><?php echo ahcfree_NumFormat($t['til_hits']); ?></td>
                                     <td  class="values"><?php echo $t['percent'] ?></td>
                                 </tr>
                                 <?php
@@ -669,9 +646,9 @@ var dateTime = day+' '+monthNames[d.getMonth()]+' '+year+', '+hour+':'+minute+':
 						<table width="100%" border="0" cellspacing="0" id="lasest_search_words">
 						<thead>
 							<tr>
-								<th width="25%">Country/SE/Browser</th>
-								<th width="65%">Country/SE/Browser</th>
-								<th width="65%">Keyword</th>
+								<th width="20%">Country</th>
+								<th width="30%">Info.</th>
+								<th width="40%">Keyword</th>
 								<th width="10%" class='text-center'>Date</th>
 							</tr>
 						</thead>
@@ -690,9 +667,7 @@ var dateTime = day+' '+monthNames[d.getMonth()]+' '+year+', '+hour+':'+minute+':
 								<tr>
 									<td>
 										<span><?php if ($searchWord['ctr_internet_code'] != '') { ?><img src="<?php echo plugins_url('/images/flags/' . strtolower($searchWord['ctr_internet_code']) . '.png', AHCFREE_PLUGIN_MAIN_FILE); ?>" border="0" width="22" height="18" title="<?php echo $searchWord['ctr_name'] ?>" onerror="imgFlagError(this)" /><?php } ?></span>
-										<span><img src="<?php echo plugins_url('/images/search_engines/' . $searchWord['srh_icon'], AHCFREE_PLUGIN_MAIN_FILE); ?>" border="0" width="22" height="22" title="<?php echo $searchWord['srh_name'] ?>" /></span>
-										<span><img src="<?php echo plugins_url('/images/browsers/' . $searchWord['bsr_icon'], AHCFREE_PLUGIN_MAIN_FILE); ?>" border="0" width="20" height="20" title="<?php echo $searchWord['bsr_name'] ?>" /></span>
-									</td>
+										</td>
 									<td class="hide"><?php echo $searchWord['csb'];?></td>
 									<td>
 										<span class="searchKeyWords"><a href="<?php echo $searchWord['hit_referer'] ?>" target="_blank"><?php echo $searchWord['hit_search_words'] ?></a></span>
@@ -731,189 +706,117 @@ var dateTime = day+' '+monthNames[d.getMonth()]+' '+year+', '+hour+':'+minute+':
 		$visits_visitors_data = ahcfree_get_visits_by_custom_duration_callback($mystart_date,$myend_date,$stat='');
     ?>
     
-    
+    <script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
     <script language="javascript" type="text/javascript">
 	
 	
-        
-      
-        function ahc_getOnlineUsers()
-        {
-            
-           
-			
-			jQuery.ajax({
-				type: 'GET',
-				url : ahc_ajax.ajax_url,
-				data: {
-					'action': 'ahcfree_countOnlineusers',
-				},
-				success: function(data){
-					data = jQuery.parseJSON(data);
-                    var counter = parseInt(jQuery('#onlinecounter').html());
-                                       
-                    jQuery('#onlinecounter').html(data);
-                    jQuery('#up-down').removeClass('increase_counter');
-					jQuery('#up-down').removeClass('decrease_counter');
-                    
-                    if(data < counter)
-                    {
-						jQuery('#up-down').addClass('decrease_counter');
-					}
-					if(data > counter)
-					{
-						jQuery('#up-down').addClass('increase_counter');
-					}
-                    
-				},
-				error: function(data)
-				{	
-					console.log(data);
-				}
-			});				
-        }
-       
-        
-        setInterval(ahc_getOnlineUsers, <?php echo AHC_AJAX_CHECK ?>)
-        
-        
-        
         function drawVisitsLineChart( start_date, end_date, interval, visitors, visits, duration ) {
 			
-            var visit_chart;
-             
-            var visit_data_line = visits;
-            var visitor_data_line = visitors;
-                        
-            jQuery(document).ready(function ()
-            {
-				var high_visit = 0;
-				for(var k = 0; k < visit_data_line.length; k++)
-				{
-					if(high_visit < parseInt(visit_data_line[k][1]))
-					{
-						high_visit = parseInt(visit_data_line[k][1]);
-					}
-				}
-				if( high_visit > 5 ){
-					high_visit = high_visit + 5;
+			
+			
+			google.charts.load('current', {'packages':['line']});
+			google.charts.setOnLoadCallback(drawChart);
+			
+			
+				var dataRows = [['Date', 'Visitors', 'Page Views']];
+				for (var i = 0; i < visitors.length; i++) {
+					//alert(visitors[i][1]);
+				  dataRows.push([visitors[i][0], parseFloat(visitors[i][1]), parseFloat(visits[i][1])]);
 				}
 				
-				var interval_formatString;
-				if(duration == '365')
-				{
-					interval_formatString = '%b';
-				}
-				else if(duration == '0')
-				{
-					interval_formatString = '%b/%Y';
-				}
-				else
-				{
-					interval_formatString = '%d/%m';
-				}
-				
-				var numberTicks_val = visit_data_line.length;
-								
-                jQuery('#visitscount').empty();
-                            
-                visit_chart = jQuery.jqplot('visitscount', [visit_data_line, visitor_data_line], {
-                    title: {
-                        text: '',
-                        fontSize: '10px',
-                        fontFamily: 'Tahoma',
-                        textColor: '#000000',
-                    },
-                    axes: {
-                        xaxis: {
-                            min: start_date,
-                            max: end_date,
-                            //tickInterval: interval,
-                            numberTicks: numberTicks_val,
-                            renderer: jQuery.jqplot.DateAxisRenderer,
-                            tickRenderer: jQuery.jqplot.CanvasAxisTickRenderer,
-                            tickOptions: {
-                                angle: -40,
-                                formatString: interval_formatString,
-                                showGridline: true,
-                            },
-                        },
-                        yaxis: {
-                            min: 0,
-                            max: high_visit,
-                            padMin: 1.0,
-                            label: '',
-                            labelRenderer: jQuery.jqplot.CanvasAxisLabelRenderer,
-                            labelOptions: {
-                                angle: -100,
-                                fontSize: '12px',
-                                fontFamily: 'Tahoma',
-                                fontWeight: 'bold',
-                            },
-                            tickOptions: {
-								formatString: "%d"
-							}
-                        }
-                    },
-                    legend: {
-                        show: true,
-                        location: 's',
-                        placement: 'outsideGrid',
-                        labels: ['Visit', 'Visitor'],
-                        renderer: jQuery.jqplot.EnhancedLegendRenderer,
-                        rendererOptions:
-                                {
-                                    numberColumns: 2,
-                                    disableIEFading: false,
-                                    border: 'none',
-                                },
-                    },
-                    highlighter: {
-                        show: true,
-                        bringSeriesToFront: true,
-                        tooltipAxes: 'xy',
-                        formatString: '%s:&nbsp;<b>%i</b>&nbsp;',
-                        tooltipContentEditor: tooltipContentEditor,
-                    },
-                    grid: {
-                        drawGridlines: true,
-                        borderColor: 'transparent',
-                        shadow: false,
-                        drawBorder: false,
-                        shadowColor: 'transparent'
-                    },
-                });
-                function tooltipContentEditor(str, seriesIndex, pointIndex, plot) {
-                    // display series_label, x-axis_tick, y-axis value
-                    return "<b>"+plot.legend.labels[seriesIndex] + "</b><br>" + str;
-                   
-                }
 
-                jQuery(window).resize(function () {
-                    JQPlotVisitChartLengendClickRedraw()
-                });
-                function JQPlotVisitChartLengendClickRedraw() {
-                   /*visit_chart.replot({resetAxes: ['yaxis']});*/
-                    visit_chart.replot();
+			  function drawChart() {
+				var data = google.visualization.arrayToDataTable(dataRows);
 
-                    jQuery('div[id="visitscount"] .jqplot-table-legend').click(function () {
-                        JQPlotVisitChartLengendClickRedraw();
-                    });
-                }
+				var options = {
+				  title: 'Traffic Report',
+				  
+				  curveType: 'none',
+				  legend:{position: 'top', textStyle: {color: 'blue', fontSize: 16}}
+				};
 
-                jQuery('div[id="visitscount"] .jqplot-table-legend').click(function () {
-                    JQPlotVisitChartLengendClickRedraw()
-                });
-            });
+				var chart = new google.charts.Line(document.getElementById('visitscount'));
+
+				chart.draw(data, options);
+			  }
+
+			
+		
+	
+        } 
+		
+		function drawBrowsersPieChart() {
+			
+			
+			google.charts.load('current', {'packages':['corechart']});
+			google.charts.setOnLoadCallback(drawChart);
+
+			function drawChart() {
+
+			  var data = new google.visualization.DataTable();
+			  data.addColumn('string', 'Browser');
+			  data.addColumn('number', 'Hits');
+			  data.addRows([
+			  
+				<?php echo ahcfree_get_browsers_hits_counts(); ?>
+			  ]);
+
+			  var options = {
+				title: '',
+				slices: {  4: {offset: 0.2},
+                    12: {offset: 0.3},
+                    14: {offset: 0.4},
+                    15: {offset: 0.5},
+          },
+			  };
+
+			  var chart = new google.visualization.PieChart(document.getElementById('brsPiechartContainer'));
+			  chart.draw(data, options);
+			}
+			
+		
+	
         }
         
+		function drawSrhEngVstLineChart() {
+			
+			
+			google.charts.load('current', {'packages':['corechart']});
+			google.charts.setOnLoadCallback(drawChart);
+
+			function drawChart() {
+
+			  var data = new google.visualization.DataTable();
+			  data.addColumn('string', 'Browser');
+			  data.addColumn('number', 'Hits');
+			  data.addRows([
+			  
+				<?php echo ahcfree_get_serch_visits_by_date(); ?>
+			  ]);
+
+			  var options = {
+				title: '',
+				slices: {  4: {offset: 0.2},
+                    12: {offset: 0.3},
+                    14: {offset: 0.4},
+                    15: {offset: 0.5},
+          },
+			  };
+
+			  var chart = new google.visualization.PieChart(document.getElementById('srhEngBieChartContainer'));
+			  chart.draw(data, options);
+			}
+			
+		
+	
+        }
         
         var mystart_date = "<?php echo $mystart_date;?>";
         var myend_date = "<?php echo $myend_date; ?>";
         var mystart_date_full = "<?php echo $mystart_date_full;?>";
         var myend_date_full = "<?php echo $myend_date_full; ?>";
-        var browsersData = <?php echo json_encode(ahcfree_get_browsers_hits_counts()); ?>;
-        var srhEngVisitsData = <?php echo json_encode(ahcfree_get_serch_visits_by_date()); ?>;
+       
+       
         var countriesData = <?php echo json_encode(ahcfree_get_top_countries(10,"","","",false)); ?>;
         var visits_data = <?php echo json_encode($visits_visitors_data['visits']);?>;
         var visitors_data = <?php echo json_encode($visits_visitors_data['visitors']);?>;
@@ -928,18 +831,18 @@ var dateTime = day+' '+monthNames[d.getMonth()]+' '+year+', '+hour+':'+minute+':
             drawVisitsLineChart( mystart_date, myend_date, '1 day', visitors_data, visits_data, duration );
             //}
             //------------------------------------------
-            if (browsersData.success && typeof browsersData.data != 'undefined' && typeof drawBrowsersBieChart === "function") {
-                drawBrowsersBieChart(browsersData.data);
+			
+			
+			
+            if (typeof drawBrowsersPieChart === "function") {
+				
+                drawBrowsersPieChart();
             }
             //------------------------------------------
-            if (srhEngVisitsData.success && typeof srhEngVisitsData.data != 'undefined' && typeof drawSrhEngVstLineChart === "function") {
-                drawSrhEngVstLineChart(srhEngVisitsData);
+            if (typeof drawSrhEngVstLineChart === "function") {
+                drawSrhEngVstLineChart();
             }
-            //------------------------------------------
-            if (countriesData.success && typeof countriesData.data != 'undefined' && typeof drawCountriesPieChart === "function" ) {
-                drawCountriesPieChart(countriesData.data);
-            }
-            //------------------------------------------
+            
 
         });
         

@@ -70,79 +70,7 @@ function drawVisitsLineChart(visitsData){
 //------------------------------------------------------------------------------
 
 
-function drawBrowsersBieChart(browsersData){
-    var brsBieChartData = [];
-    var container = jQuery('#browsersLegContainer');
-    var html = '';
-	
-	if(browsersData.length == 0)
-	{
-	document.getElementById('browsersLegContainer').style.display = 'none';	
-	}else{
-	document.getElementById('browsersLegContainer').style.display = 'block';		
-	}
-	
-    for(var i = 0; i < browsersData.length; i++){
-        var color = getRandomElementFromArray(colors);
-        var value = Number(browsersData[i].hits);
-        brsBieChartData[i] = {label: browsersData[i].bsr_name, value: value, color: color};
-        html += (isEmpty(value))? '' : '<div class="legend">' +
-                    '<span class="color" style="background-color: ' + color + ';">&nbsp;&nbsp;</span>' +
-                    '<span class="name">' + browsersData[i].bsr_name + '</span>' +
-                    '<span class="value">' + value + '</span>' +
-                '</div>';
-    }
-    html += '<div class="cleaner"></div>';
-    container.html(html);
-    var ctx = document.getElementById("brsBiechartContainer").getContext("2d");
-    /*var myPie = new Chart(ctx,{
-		type: 'pie',
-		data: brsBieChartData,
-		options: {responsive : true}
-	});*/
-    window.myPie = new Chart(ctx).Pie(brsBieChartData, {responsive : true});
-}
 
-
-
-//------------------------------------------------------------------------------
-function drawSrhEngVstLineChart(f){
-    var srh_series = [];
-    var container = jQuery('#srchEngLegContainer');
-    var html = '';
-	document.getElementById('srchEngLegContainer').style.display = 'none';
-	
-    for(var index in srhEngVisitsData.data.search_engines){
-        var color = getRandomElementFromArray(colors);
-        var value = countVisits(srhEngVisitsData.data.search_engines[index]);
-		
-		if(parseFloat(value) !=0)
-		{
-		document.getElementById('srchEngLegContainer').style.display = 'block';	
-		}
-		
-        srh_series[srh_series.length] = {
-                                        "label": index,
-                                        "value": value,
-                                        "color": color
-                                        }
-                                        
-        html += (isEmpty(value))? '' : '<div class="legend">' +
-                    '<span class="color" style="background-color: ' + color + ';">&nbsp;&nbsp;</span>' +
-                    '<span class="name">' + index + '</span>' +
-                    '<span class="value">' + value + '</span>' +
-                '</div>';
-    }
-    html += '<div class="cleaner"></div>';
-    container.html(html);
-    var ctx = document.getElementById("srhEngBieChartContainer").getContext("2d");
-    /*var myPie = new Chart(ctx,{
-		type: 'pie',
-		data: srh_series,
-		options: {responsive : true}
-	});*/
-    window.myPie = new Chart(ctx).Pie(srh_series, {responsive : true});
-}
 
 
 function isEmpty(val){
@@ -163,17 +91,11 @@ jQuery(document).ready(function () {
 	
     //------------------------------------------
     //if(visitsData.success && typeof visitsData.data != 'undefined'){
-	var duration = jQuery('#hits-duration').val();
-    drawVisitsLineChart( mystart_date, myend_date, '1 day', visitors_data, visits_data, duration );
+	//var duration = jQuery('#hits-duration').val();
+    //drawVisitsLineChart( mystart_date, myend_date, '1 day', visitors_data, visits_data, duration );
     //}
     //------------------------------------------
-    if (browsersData.success && typeof browsersData.data != 'undefined' && typeof drawBrowsersBieChart === "function") {
-        drawBrowsersBieChart(browsersData.data);
-    }
-    //------------------------------------------
-    if (srhEngVisitsData.success && typeof srhEngVisitsData.data != 'undefined' && typeof drawSrhEngVstLineChart === "function") {
-        drawSrhEngVstLineChart(srhEngVisitsData);
-    }
+    
     //------------------------------------------
     
     //------------------------------------------

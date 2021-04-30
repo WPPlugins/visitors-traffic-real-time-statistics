@@ -10,7 +10,7 @@ define('AHCFREE_TOP_COUNTRIES_LIMIT', 20); // used in ahcfree_get_top_countries
 
 
 define('AHCFREE_TRAFFIC_BY_TITLE_LIMIT', 20);
-define('IS_DEMO', true);
+
 
 require_once("WPHitsCounter.php");
 require_once("geoip".AHCFREE_DS."src".AHCFREE_DS."geoip.inc");
@@ -55,18 +55,23 @@ $set_google_map = 'today_visitors';
 
 
 define('AHCFREE_VISITORS_VISITS_LIMIT', $hits_days );
-define('AHC_AJAX_CHECK', $ajax_check);
-define('EXCLUDE_IPS', $set_ips);
-define('SET_GOOGLE_MAP', $set_google_map);
+define('AHCFREE_EXCLUDE_IPS', $set_ips);
+
 
 
 
 $admincore = '';
-	if (isset($_GET['page'])) $admincore = $_GET['page'];
+	if (isset($_GET['page'])) $admincore = ahc_free_sanitize_text_or_array_field($_GET['page']);
 	if( is_admin() && $admincore == 'ahc_hits_counter_menu_free') 
 	{
 	add_action('admin_enqueue_scripts', 'ahcfree_include_scripts',99);
 	}
+	
+	if( is_admin() && $admincore == 'ahc_hits_counter_settings') 
+	{
+	add_action('admin_enqueue_scripts', 'ahcfree_settings_scripts');
+	}
+	
 	
 
 add_action('admin_menu', 'ahcfree_create_admin_menu_link');

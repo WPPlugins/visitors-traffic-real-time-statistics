@@ -3,7 +3,7 @@ Contributors: wp-buy, osamaesh
 Tags: visitor, traffic, statistics, analytics, stats, online, Visit, WordPress analytics ,visitors online, count visitor, google analytics, analytics, GeoIP, Geo locations, analytics dashboard, visits, chart, browser, blog, today, yesterday, week, month, wp Statistics, year, post, page, sidebar, summary, feedburner, hits, pagerank, google, histats, alexa, live visit, counter, diagram, graph
 Requires at least: 3.0.1
 Tested up to: 5.7
-Stable tag: 2.13
+Stable tag: 3.5
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -149,6 +149,25 @@ This plugin supports IPv6; however, PHP must be compiled with IPv6 support enabl
 
 
 == Changelog ==
+
+= 3.5 =
+1. Bug fixing in the Statistics widget
+
+= 3.4 =
+1. Reactivate the Statistics widget
+
+= 3.3 =
+1. Bug fixing in the settings page
+
+= 3.2 =
+1. Upgrade bootstrap libraries
+2. use google charts instead of jqplot
+3. Sanitize data
+
+= 3.1 =
+1. Security bug fixes
+2. CSS fixes
+3. Upgrade libraries
 
 = 2.13 =
 1. Removing start index page
