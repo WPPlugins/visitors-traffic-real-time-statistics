@@ -421,6 +421,12 @@ function ahcfree_getSearchEnginesCount() {
 }
 
 function ahcfree_set_default_options() {
+	
+	
+	if (is_multisite()) 
+       die('<b style="color:red">Sorry, This plugin can\'t be activated networkwide :(</b>');
+   
+   
     // plugin activation
 	
 	if ( is_plugin_active( 'visitors-traffic-real-time-statistics-pro/visitors-traffic-real-time-statistics-pro.php' ) ) {

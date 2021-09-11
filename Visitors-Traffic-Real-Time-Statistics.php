@@ -4,10 +4,11 @@ Plugin Name: Visitor Traffic Real Time Statistics
 Description: Hits counter that shows analytical numbers of your WordPress site visitors and hits.
 Author: wp-buy
 Author URI: https://www.wp-buy.com/
-Version: 3.5
+Version: 3.6
 Text Domain: visitors-traffic-real-time-statistics
 Domain Path: /languages
 */
+
 
 define('AHCFREE_PLUGIN_MAIN_FILE', __FILE__);
 define('AHCFREE_PLUGIN_ROOT_DIR', dirname(__FILE__));
