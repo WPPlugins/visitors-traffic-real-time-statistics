@@ -133,7 +133,7 @@ if ( ! class_exists( 'wp_visitors_traffic_statistics' ) ) :
 
   		<div class="notification_bar_review-notice">
   			<div class="notification_bar_review-thumbnail">
-  				<img src="<?php echo $this->notify_array_data["icon_path"]; ?>" alt="">
+  				<img src="<?php echo esc_url($this->notify_array_data["icon_path"]); ?>" alt="">
   			</div>
   			<div class="notification_bar_review-text">
   				<h3><?php echo $this->notify_array_data["message_header"]; ?></h3>

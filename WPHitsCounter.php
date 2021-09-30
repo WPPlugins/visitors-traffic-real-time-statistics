@@ -49,7 +49,7 @@ class WPHitsCounter {
 
 
 
-	$this->userAgent = $_SERVER['HTTP_USER_AGENT'];
+	$this->userAgent = ahc_free_sanitize_text_or_array_field($_SERVER['HTTP_USER_AGENT']);
 
 	$this->pageId = (isset($page_id)) ? $page_id : ahc_free_sanitize_text_or_array_field($_GET['page_id']);
 
@@ -70,7 +70,7 @@ class WPHitsCounter {
 
 	    if ($hostName != $_SERVER['SERVER_NAME']) {
 
-		$this->referer = $_SERVER['HTTP_REFERER'];
+		$this->referer = ahc_free_sanitize_text_or_array_field($_SERVER['HTTP_REFERER']);
 
 		$this->refererSite = $hostName;
 	    }

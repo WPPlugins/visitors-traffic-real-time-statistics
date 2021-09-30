@@ -2749,6 +2749,8 @@ function ahcfree_get_client_ip_address() {
         $ipAddress = 'UNKNOWN';
     }
 
+	
+    $ipAddress = ahc_free_sanitize_text_or_array_field($ipAddress);
     $ipAddress = explode(',', $ipAddress);
 
     return $ipAddress[0];
@@ -2946,8 +2948,8 @@ function ahcfree_get_hits_by_custom_duration_callback(){
             break;
         
 		case 'range':
-			$full_start_date = $start_date = $_POST['hits_duration_from'];
-			$full_end_date = $_POST['hits_duration_to'];
+			$full_start_date = $start_date = ahc_free_sanitize_text_or_array_field($_POST['hits_duration_from']);
+			$full_end_date = ahc_free_sanitize_text_or_array_field($_POST['hits_duration_to']);
 			$interval = '1 day';
             break;
 			
