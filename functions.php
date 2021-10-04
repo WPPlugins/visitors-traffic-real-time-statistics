@@ -2096,7 +2096,7 @@ function ahcfree_get_latest_search_key_words_used($all,$cnt=true,$start='',$limi
 				$imgurl = plugins_url('/images/flags/' . strtolower( $re->ctr_internet_code) . '.png', AHCFREE_PLUGIN_MAIN_FILE); 
 				$img .= '<img src="'.$imgurl.'" border="0" width="22" height="18" title="'.$re->ctr_name.'" onerror="imgFlagError(this)" />';
 			}
-			$img.='</span>';
+			$img.= '&nbsp;'.$re->ctr_name.'</span>';
 			/*$eurl=plugins_url('/images/search_engines/' . $re->srh_icon, AHCFREE_PLUGIN_MAIN_FILE);
 			$img.='<span><img src="'.$eurl.'" border="0" width="22" height="22" title="'.$re->srh_name.'" /></span>';
 			
@@ -2476,6 +2476,7 @@ function ahcfree_ceil_dec($number, $precision, $separator) {
 function ahcfree_get_traffic_by_title($all,$cnt=false, $start='0', $limit='10',$search='') {
 
     global $wpdb;
+	$sql2 = '';
     $sql1 = "SELECT SUM(hits) AS sm FROM (
 			SELECT SUM(til_hits) AS hits 
 			FROM ahc_title_traffic 
@@ -2491,9 +2492,13 @@ function ahcfree_get_traffic_by_title($all,$cnt=false, $start='0', $limit='10',$
 	
 	if($cnt==true)
 	{
-		$sql2 = "SELECT sum(cnt) from (SELECT count(*) as cnt FROM ahc_title_traffic where 1=1 $cond GROUP BY til_page_id ORDER BY til_hits DESC) as res";			
-		$count = $wpdb->get_var($sql2);
-		return $count;
+		$sql2 = "SELECT til_page_id, til_page_title, til_hits 
+			FROM ahc_title_traffic where 1=1 $cond 
+			GROUP BY til_page_id , til_page_title, til_hits
+			ORDER BY til_hits DESC limit %d, %d";			
+	
+		$count = $wpdb->get_results($wpdb->prepare($sql2, $start, $limit));
+		return  $count->num_rows;
 	}
 			
 	$limitCond = "";		
@@ -2501,7 +2506,7 @@ function ahcfree_get_traffic_by_title($all,$cnt=false, $start='0', $limit='10',$
 	{
 		$sql2 = "SELECT til_page_id, til_page_title, til_hits 
 			FROM ahc_title_traffic where 1=1 $cond 
-			GROUP BY til_page_id 
+			GROUP BY til_page_id , til_page_title, til_hits
 			ORDER BY til_hits DESC limit %d, %d";
 	}
 	
@@ -2510,7 +2515,7 @@ function ahcfree_get_traffic_by_title($all,$cnt=false, $start='0', $limit='10',$
 	
 			
     $result1 = $wpdb->get_results($sql1);
-    if ($result1 !== false) {
+    if ($result1 !== false && $sql2!='') {
         $total = $result1[0]->sm;
 		
         $result2 = $wpdb->get_results($wpdb->prepare($sql2, $start, $limit));
@@ -2530,8 +2535,8 @@ function ahcfree_get_traffic_by_title($all,$cnt=false, $start='0', $limit='10',$
 					else
 						$arr[$c]['til_page_title'] = "<a href='".get_permalink($r->til_page_id)."' target='_blank'>".$r->til_page_title."</a>";
                     $arr[$c]['til_hits'] = $r->til_hits;
-                    $ans = ($total > 0) ? ahcfree_ceil_dec((($r->til_hits / $total) * 100), 2, ".") . ' %' : 0;
-                    $arr[$c]['percent'] = ahcfree_NumFormat($ans);
+					$ans = ($total > 0) ? ahcfree_ceil_dec((($r->til_hits / $total) * 100), 2, ".")  : 0;
+                    $arr[$c]['percent'] = ahcfree_NumFormat($ans).'%';
                     $c++;
                     $no++;
                 }
