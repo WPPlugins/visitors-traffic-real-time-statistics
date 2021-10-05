@@ -1759,7 +1759,7 @@ function ahcfree_get_vsitors_by_country($all,$cnt=true,$start='',$limit='',$fdt=
 	{
 		/*$sql = "select tot.ctr_name, tot.ctr_internet_code, tot.total from (SELECT c.ctr_name, c.ctr_internet_code, count(1) as total FROM ahc_recent_visitors v, ahc_countries c  where v.ctr_id = c.ctr_id  $cond group by ctr_name) as tot order by tot.total desc";	
 		$results = $wpdb->get_results($sql, OBJECT);*/
-		$sql = "select count(*) as cnt from (SELECT c.ctr_name, c.ctr_internet_code, count(1) as total FROM ahc_recent_visitors v, ahc_countries c  where v.ctr_id = c.ctr_id  $cond group by ctr_name ) as tot order by tot.total desc";	
+		$sql = $wpdb->prepare("select count(*) as cnt from (SELECT c.ctr_name, c.ctr_internet_code, count(1) as total FROM ahc_recent_visitors v, ahc_countries c  where v.ctr_id = c.ctr_id %s group by ctr_name ) as tot order by tot.total desc",  $cond);	
 		
 		return $wpdb->get_var($sql);
 	}
@@ -1767,7 +1767,7 @@ function ahcfree_get_vsitors_by_country($all,$cnt=true,$start='',$limit='',$fdt=
 	$limitCond="";
 	if($start!='' && $limit!='')
 	{
-		 $limitCond=" limit $start,$limit";
+		 $limitCond = " limit ".intval($start).",".intval($limit);
 		
 	}
 	if($all==1)
@@ -1775,7 +1775,7 @@ function ahcfree_get_vsitors_by_country($all,$cnt=true,$start='',$limit='',$fdt=
 		$limitCond = "";
 	}
 	
-	$sql = "select tot.ctr_name, tot.ctr_internet_code, tot.total from (SELECT c.ctr_name, c.ctr_internet_code, count(1) as total FROM ahc_recent_visitors v, ahc_countries c  where v.ctr_id = c.ctr_id  $cond group by ctr_name ) as tot order by tot.total desc $limitCond";
+	$sql = $wpdb->prepare("select tot.ctr_name, tot.ctr_internet_code, tot.total from (SELECT c.ctr_name, c.ctr_internet_code, count(1) as total FROM ahc_recent_visitors v, ahc_countries c  where v.ctr_id = c.ctr_id  %s group by ctr_name ) as tot order by tot.total desc %s", $cond, $limitCond );
 	$results = $wpdb->get_results($sql, OBJECT);
 	//echo $sql;
     if ($results !== false) {
@@ -1924,7 +1924,7 @@ function ahcfree_get_recent_visitors($all,$cnt=true,$start='',$limit='',$fdt='',
 	$limitCond="";	
 	if($start !='' && $limit!='')		
     {
-		$limitCond =" LIMIT $start, $limit";
+		$limitCond =" LIMIT ".intval($start).", ".intval($limit);
 	}
 	
 	if($all==1)
@@ -2049,7 +2049,7 @@ function ahcfree_get_latest_search_key_words_used($all,$cnt=true,$start='',$limi
 	$limitCond="";	
 	if($start !='' && $limit!='')		
     {
-		$limitCond =" LIMIT $start, $limit";
+		$limitCond =" LIMIT ".intval($start).", ".intval($limit);
 	}
 	
 	if($all==1)
