@@ -1651,7 +1651,9 @@ function ahcfree_get_top_countries( $limit = 0,$start='',$pagelimit='' ,$all='',
     $limitCond = "";
     if($start !='' && $pagelimit!='')		
     {
-		$limitCond = " LIMIT $start,$pagelimit";	
+		
+		$limitCond = " limit ".intval($start).",".intval($pagelimit);
+		
 	}
 	
 	
@@ -2498,7 +2500,7 @@ function ahcfree_get_traffic_by_title($all,$cnt=false, $start='0', $limit='10',$
 			ORDER BY til_hits DESC limit %d, %d";			
 	
 		$count = $wpdb->get_results($wpdb->prepare($sql2, $start, $limit));
-		return  $count->num_rows;
+		return   $wpdb->num_rows;
 	}
 			
 	$limitCond = "";		
