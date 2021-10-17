@@ -728,6 +728,28 @@ function ahcfree_check_table_column_exists($table_name, $column_name) {
 
 //--------------------------------------------
 /**
+ * Check if index exist or not
+ *
+ * @uses wpdb::query()
+ *
+ * @return boolean
+ */
+function ahcfree_check_column_index_exists($table_name, $column_name) {
+    global $wpdb;
+	
+    $column = $wpdb->get_row("show index from ".$table_name." where column_name='".$column_name."' ");
+
+    if (!empty($column)) {
+		
+        return true;
+    }
+	
+    return false;
+}
+
+
+//--------------------------------------------
+/**
  * Check if Table exist or not
  *
  * @uses wpdb::query()
@@ -739,8 +761,10 @@ function ahcfree_check_table_exists($table_name) {
     $table_data = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = %s AND TABLE_NAME = %s", DB_NAME, $table_name));
 
     if (!empty($table_data)) {
+		
         return true;
     }
+		
     return false;
 }
 
@@ -779,6 +803,11 @@ function ahcfree_update_tables() {
 
     if ( ahcfree_check_table_exists('ahc_recent_visitors') === true && ahcfree_check_table_column_exists('ahc_recent_visitors', 'ahc_region') === false ) {
         $sqlQueries[] = "alter table `ahc_recent_visitors` add COLUMN `ahc_region` varchar(230) NULL";
+    }
+	
+	if ( !ahcfree_check_column_index_exists('ahc_visitors', 'vst_date')) {
+		
+        $sqlQueries[] = "alter table ahc_visitors add index idx_vst_date(vst_date)";
     }
 
     foreach ($sqlQueries as $sql) {
@@ -1244,8 +1273,6 @@ function ahcfree_get_visitors_visits_in_period($period = 'total') {
 			
             $sql .= " AND DATE(CONVERT_TZ(vst_date, '" . AHCFREE_SERVER_CURRENT_TIMEZONE . "', '" . $custom_timezone_offset . "')) = '". ahcfree_localtime('Y-m-d') ."'";
 			
-			
-            //$sql .= " AND DATE(vst_date) = DATE(NOW())";
             $results = $wpdb->get_results($sql, OBJECT);
             break;
 
@@ -1258,23 +1285,47 @@ function ahcfree_get_visitors_visits_in_period($period = 'total') {
         case 'week': // last 7 days
             $limits = ahcfree_get_week_limits($date->format('Y-m-d'));
 			
-            $sql .= " AND DATE(CONVERT_TZ(vst_date, '" . AHCFREE_SERVER_CURRENT_TIMEZONE . "', '" . $custom_timezone_offset . "')) >= %s AND DATE(CONVERT_TZ(vst_date, '" . AHCFREE_SERVER_CURRENT_TIMEZONE . "', '" . $custom_timezone_offset . "')) <= %s";
-            $results = $wpdb->get_results($wpdb->prepare($sql, $limits[0], $limits[1]), OBJECT);
+			$custom_timezone_offset = str_ireplace('+','-',$custom_timezone_offset);
+						
+            $sql .= "  AND vst_date >= DATE_FORMAT(CONVERT_TZ('".$limits[0]." 23:59:59','" . AHCFREE_SERVER_CURRENT_TIMEZONE . "', '".$custom_timezone_offset."'),'%Y-%m-%d %H:%i') - INTERVAL 1 DAY
+and vst_date < DATE_FORMAT(CONVERT_TZ('".$limits[1]." 00:00:00','" . AHCFREE_SERVER_CURRENT_TIMEZONE . "', '".$custom_timezone_offset."'),'%Y-%m-%d %H:%i') + INTERVAL 1 DAY";
+
+
+		
+            $results = $wpdb->get_results($sql);
 			
             break;
 
         case 'month':
-			
-            $sql .= " AND DATE(CONVERT_TZ(vst_date, '" . AHCFREE_SERVER_CURRENT_TIMEZONE . "', '" . $custom_timezone_offset . "')) >= %s AND DATE(CONVERT_TZ(vst_date, '" . AHCFREE_SERVER_CURRENT_TIMEZONE . "', '" . $custom_timezone_offset . "')) <= %s";
-            $results = $wpdb->get_results($wpdb->prepare($sql, $date->modify('-30 day')->format('Y-m-d'), $current_date->format('Y-m-d')), OBJECT);
+		
+		$custom_timezone_offset = str_ireplace('+','-',$custom_timezone_offset);
+						
+            $sql .= "  AND vst_date >= DATE_FORMAT(CONVERT_TZ('".$date->modify('-30 day')->format('Y-m-d')." 23:59:59','" . AHCFREE_SERVER_CURRENT_TIMEZONE . "', '".$custom_timezone_offset."'),'%Y-%m-%d %H:%i') - INTERVAL 1 DAY
+and vst_date < DATE_FORMAT(CONVERT_TZ('".$current_date->format('Y-m-d')." 00:00:00','" . AHCFREE_SERVER_CURRENT_TIMEZONE . "', '".$custom_timezone_offset."'),'%Y-%m-%d %H:%i') + INTERVAL 1 DAY";
+
+
+		
+            $results = $wpdb->get_results($sql);
+		
+		
 			
 			
             break;
 
         case 'year':
-            $sql .= " AND DATE(CONVERT_TZ(vst_date, '" . AHCFREE_SERVER_CURRENT_TIMEZONE . "', '" . $custom_timezone_offset . "')) >= %s AND DATE(CONVERT_TZ(vst_date, '" . AHCFREE_SERVER_CURRENT_TIMEZONE . "', '" . $custom_timezone_offset . "')) <= %s";
-            //$results = $wpdb->get_results($wpdb->prepare($sql, $date->format('Y-01-01'), $date->format('Y-12-31')), OBJECT);
-			$results = $wpdb->get_results($wpdb->prepare($sql, $date->modify('-365 day')->format('Y-m-d'), $current_date->format('Y-m-d')), OBJECT);
+            
+			
+			$custom_timezone_offset = str_ireplace('+','-',$custom_timezone_offset);
+						
+            $sql .= "  AND vst_date >= DATE_FORMAT(CONVERT_TZ('".$date->modify('-365 day')->format('Y-m-d')." 23:59:59','" . AHCFREE_SERVER_CURRENT_TIMEZONE . "', '".$custom_timezone_offset."'),'%Y-%m-%d %H:%i') - INTERVAL 1 DAY
+and vst_date < DATE_FORMAT(CONVERT_TZ('".$current_date->format('Y-m-d')." 00:00:00','" . AHCFREE_SERVER_CURRENT_TIMEZONE . "', '".$custom_timezone_offset."'),'%Y-%m-%d %H:%i') + INTERVAL 1 DAY";
+
+
+		
+            $results = $wpdb->get_results($sql);
+			
+			
+			
             break;
 
         default:
