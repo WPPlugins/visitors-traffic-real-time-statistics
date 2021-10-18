@@ -195,7 +195,8 @@ function ahcfree_savesettings() {
 		$ahcproUserRoles = substr($ahcproUserRoles,0,-1);
 		update_option('ahcproUserRoles',$ahcproUserRoles);
 	}
-		
+	
+	ahcfree_update_tables();
 
    $sql = $wpdb->prepare("UPDATE `ahc_settings` set `set_hits_days` = %s, `set_ajax_check` = %s, `set_ips` = %s, `set_google_map` = %s ",
    $set_hits_days, $set_ajax_check, $set_ips, $set_google_map);
@@ -468,8 +469,6 @@ function ahcfree_set_default_options() {
         }
     }
 
-
-    ahcfree_update_tables();
 }
 
 //--------------------------------------------
@@ -521,6 +520,8 @@ function ahcfree_create_admin_menu_link() {
     add_submenu_page('ahc_hits_counter_menu_free', 'Visitor Traffic Real Time Statistics Support', 'More Products', 'read', 'ahc_hits_counter_about', 'ahcfree_create_plugin_about_page');
 	$ahcfree_custom_timezone = get_option( 'ahcfree_custom_timezone', false );
 	if( !$ahcfree_custom_timezone ){
+		
+		update_option('ahcfree_custom_timezone', get_option('timezone_string'));
 		add_action('admin_notices', 'ahcfree_admin_notice_to_set_timezone');
 	}
 	$page = isset($_GET['page']) ? ahc_free_sanitize_text_or_array_field($_GET['page']) : '';
@@ -547,11 +548,16 @@ function ahcfree_NumFormat($num) {
 }
 
 
+
+
 function ahcfree_init()
 {
 	//add_action('wp_ajax_ahcfree_countOnlineusers','ahcfree_countOnlineusers');	
 	add_action('wp_ajax_ahcfree_track_visitor','ahcfree_track_visitor');	
 	add_action('wp_ajax_nopriv_ahcfree_track_visitor','ahcfree_track_visitor');	
+	
+	ahcfree_update_tables();
+	
 }
 add_action('admin_init','ahcfree_init');
 
@@ -781,9 +787,25 @@ function ahcfree_update_tables() {
     global $wpdb;
     $sqlQueries = array();
 
-    $sqlQueries[] = " drop table IF EXISTS `ahc_settings` ";
-    $sqlQueries[] = "
-			CREATE TABLE IF NOT EXISTS `ahc_settings` (
+    
+	
+	if ( !ahcfree_check_column_index_exists('ahc_visitors', 'vst_date')) {
+		
+        $sqlQueries[] = "alter table ahc_visitors add index idx_vst_date(vst_date)";
+    }
+
+    foreach ($sqlQueries as $sql) {
+        $wpdb->query($sql);
+         
+    }
+
+}
+
+function ahcfree_add_settings() {
+
+    global $wpdb;
+    
+	$sql_ahc_settings = "CREATE TABLE  IF NOT EXISTS `ahc_settings` (
 			  `set_id` int(10) unsigned NOT NULL AUTO_INCREMENT,
 			  `set_hits_days` int(10) unsigned NOT NULL DEFAULT '14',
 			  `set_ajax_check` int(10) unsigned NOT NULL DEFAULT '10',
@@ -792,40 +814,10 @@ function ahcfree_update_tables() {
 			  
 			  PRIMARY KEY (`set_id`)
 			)  DEFAULT CHARSET=utf8";
-
-    //$sqlQueries[] = "alter table `ahc_recent_visitors` add COLUMN `ahc_city` varchar(230) NULL";
-    //$sqlQueries[] = "alter table `ahc_recent_visitors` add COLUMN `ahc_region` varchar(230) NULL";
-
-    /* code for error handling : "duplicate column name" : Taslim -Prism */
-    if ( ahcfree_check_table_exists('ahc_recent_visitors') === true && ahcfree_check_table_column_exists('ahc_recent_visitors', 'ahc_city') === false ) {
-        $sqlQueries[] = "alter table `ahc_recent_visitors` add COLUMN `ahc_city` varchar(230) NULL";
-    }
-
-    if ( ahcfree_check_table_exists('ahc_recent_visitors') === true && ahcfree_check_table_column_exists('ahc_recent_visitors', 'ahc_region') === false ) {
-        $sqlQueries[] = "alter table `ahc_recent_visitors` add COLUMN `ahc_region` varchar(230) NULL";
-    }
 	
-	if ( !ahcfree_check_column_index_exists('ahc_visitors', 'vst_date')) {
-		
-        $sqlQueries[] = "alter table ahc_visitors add index idx_vst_date(vst_date)";
-    }
-
-    foreach ($sqlQueries as $sql) {
-        if ($wpdb->query($sql) === false) {
-            return false;
-        }
-    }
-
-
-    return true;
-}
-
-
-function ahcfree_add_settings() {
-
-    global $wpdb;
-    ahcfree_update_tables();
-
+	$wpdb->query($sql_ahc_settings);
+	
+	
     $sql1 = "truncate table `ahc_settings`";
     $wpdb->query($sql1);
 
@@ -879,8 +871,7 @@ function ahcfree_create_database_tables() {
 			)  DEFAULT CHARSET=utf8";
 
 
-    $sqlQueries[] = "
-			CREATE TABLE  IF NOT EXISTS `ahc_settings` (
+    $sqlQueries[] = "CREATE TABLE  IF NOT EXISTS `ahc_settings` (
 			  `set_id` int(10) unsigned NOT NULL AUTO_INCREMENT,
 			  `set_hits_days` int(10) unsigned NOT NULL DEFAULT '14',
 			  `set_ajax_check` int(10) unsigned NOT NULL DEFAULT '10',
@@ -931,6 +922,10 @@ function ahcfree_create_database_tables() {
 			`ctr_visits` INT(11) NOT NULL DEFAULT 0
 			)  DEFAULT CHARSET=utf8";
 
+
+
+	
+	
     $sqlQueries[] = "CREATE TABLE IF NOT EXISTS `ahc_visitors`
 			(
 			`vst_id` INT(11) UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -971,6 +966,9 @@ function ahcfree_create_database_tables() {
 			`rfr_visits` INT(11) UNSIGNED NULL DEFAULT 0
 			)  DEFAULT CHARSET=utf8";
 
+
+
+
     $sqlQueries[] = "CREATE TABLE IF NOT EXISTS `ahc_recent_visitors`
 			(
 			`vtr_id` INT(11) UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -981,7 +979,9 @@ function ahcfree_create_database_tables() {
 			`bsr_id` INT(3) UNSIGNED NOT NULL,
 			`ctr_id` INT(5) UNSIGNED NULL,
 			`vtr_date` DATE NOT NULL,
-			`vtr_time` TIME NOT NULL
+			`vtr_time` TIME NOT NULL,
+			`ahc_city` varchar(230) NULL,
+			`ahc_region` varchar(230) NULL
 			)  DEFAULT CHARSET=utf8";
 
     $sqlQueries[] = "CREATE TABLE IF NOT EXISTS `ahc_keywords`
@@ -1017,11 +1017,6 @@ function ahcfree_create_database_tables() {
 			`vtm_visits` INT(11) UNSIGNED NOT NULL DEFAULT 0
 			)  DEFAULT CHARSET=utf8";
 
-
-    /* $sqlQueries[] = "alter table `ahc_recent_visitors` add COLUMN `ahc_city` varchar(230) NULL";
-
-      $sqlQueries[] = "alter table `ahc_recent_visitors` add COLUMN `ahc_region` varchar(230) NULL";
-     */
 
 
     foreach ($sqlQueries as $sql) {
@@ -3157,10 +3152,10 @@ function ahcfree_get_visits_by_custom_duration_callback( $start_date,$end_date,$
 }
 function ahcfree_admin_notice_to_set_timezone(){
 	$class = 'notice notice-error';
-	$name = 'Visitor Traffic Real Time Statistics Free';
-	$message = sprintf( __( 'Please set timezone from <a href="%s">here</a>' ), site_url('wp-admin/admin.php?page=ahc_hits_counter_settings') );
+	$name = 'Visitor Traffic Real Time Statistics Free - Invalid Timezone';
+	$message = sprintf( __( 'Invalid timezone, Please visit the <a href="%s">settings</a> page and select your current timezone.' ), site_url('wp-admin/admin.php?page=ahc_hits_counter_settings') );
 
-	printf( '<div class="%1$s"><h3>%2$s</h3><p>%3$s</p></div>', esc_attr( $class ), $name, $message ); 
+	printf( '<br><div class="%1$s" style="padding-top:5px;"><b>%2$s</b><p>%3$s</p></div>', esc_attr( $class ), $name, $message ); 
 	
 }
 /*function ahcfree_get_visitors_by_custom_duration_callback( $start_date,$end_date ){

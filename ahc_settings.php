@@ -86,7 +86,7 @@ $ahcfree_save_ips = get_option('ahcfree_save_ips_opn');
 $ahcproUserRoles = get_option('ahcproUserRoles');
 $ahcproRobots = get_option('ahcproRobots');
 ?>
-<div class="ahc_main_container" >
+<div class="ahc_main_container" style="background-color:white; margin:20px; width:auto; padding:20px; border-radius:20px">
     <h3><img width="40px" src="<?php echo plugins_url('/images/logo.png', AHCFREE_PLUGIN_MAIN_FILE) ?>">&nbsp;Visitor Traffic Real Time Statistics Free <a title="change settings" href="admin.php?page=ahc_hits_counter_settings"><img src="<?php echo plugins_url('/images/settings.jpg', AHCFREE_PLUGIN_MAIN_FILE) ?>" /></a></h3><br />
     <div class="panel">
         <h2 class="box-heading">Settings</h2><hr>
@@ -103,14 +103,17 @@ $ahcproRobots = get_option('ahcproRobots');
 				
 				<div class="form-group col-md-2">
 				<label for="exampleFormControlSelect1">Select Timezone</label>
+				
 					<select class="form-control" id="set_custom_timezone" name="set_custom_timezone">
 					 
 					<?php
-				    $custom_timezone_offset = get_option('ahcfree_custom_timezone');
+					
+					$wp_timezone_string = get_option('timezone_string');
+				    $custom_timezone_offset = (get_option('ahcfree_custom_timezone') !='') ?  get_option('ahcfree_custom_timezone') : $wp_timezone_string;
 				    $timezones = DateTimeZone::listIdentifiers(DateTimeZone::ALL);
 				    foreach ($timezones as $key => $value) {
 					?>
-    				    <option value="<?php echo $value; ?>" <?php echo ( $value == $custom_timezone_offset ) ? 'selected' : ''; ?>><?php echo $value; ?></option>
+    				    <option value="<?php echo $value; ?>" <?php echo ( $value == $custom_timezone_offset) ? 'selected' : ''; ?>><?php echo $value; ?></option>
 					<?php
 				    }
 				    ?>
@@ -229,8 +232,22 @@ jQuery(document).ready(function() {
 			</div>
 			</div>
 		    </div>
-		    <input type="submit" name="save" value="save settings" style="font-size:15px" />
-		    <input type="button" name="cancel" value="back to dashboard" onclick="javascript:window.location.href = 'admin.php?page=ahc_hits_counter_menu_free'" style="font-size:15px" />
+		    <input type="submit" name="save" value="save settings" style=" background-color: #4CAF50; /* Green */
+  border: none;
+  color: white;
+  padding: 15px 32px;
+  text-align: center;
+  text-decoration: none;
+  display: inline-block;
+  font-size: 16px;" />
+		    <input type="button" name="cancel" value="back to dashboard" onclick="javascript:window.location.href = 'admin.php?page=ahc_hits_counter_menu_free'" style=" background-color: #e7e7e7; color: black;
+  border: none;
+
+  padding: 15px 32px;
+  text-align: center;
+  text-decoration: none;
+  display: inline-block;
+  font-size: 16px;" />
 		</div>
 <?php
 echo $msg;
