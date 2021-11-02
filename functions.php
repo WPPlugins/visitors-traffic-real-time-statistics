@@ -3442,27 +3442,30 @@ class ahcfree_vtrts_widget extends WP_Widget {
 
         $ahc_sum_stats = ahcfree_get_summary_statistics();
 
+		if(is_array($instance))
+		{
+			// This is where you run the code and display the output
+			echo '<ul style="list-style:none; ' . $instance['fontTypeCombo'] . '; font-size:' . $instance['fontSizeCombo'] . 'px">';
+			
+			if ($instance['display_visitorstoday'] == 1 or $instance['display_visitorstoday'] == '1') {
+				echo '<li><b style="color:#' . $instance['display_titlecolor'] . '">Visitors today : </b><span style="color:#' . $instance['display_valuescolor'] . '">' . ahcfree_NumFormat($ahc_sum_stats['today']['visitors']) . '</span></li>';
+			}
+			if ($instance['display_pageviewtoday'] == 1 or $instance['display_pageviewtoday'] == '1') {
+				echo '<li><b style="color:#' . $instance['display_titlecolor'] . '">Page views today : </b><span style="color:#' . $instance['display_valuescolor'] . '">' . ahcfree_NumFormat($ahc_sum_stats['today']['visits']) . '</span></li>';
+			}
 
-// This is where you run the code and display the output
-        echo '<ul style="list-style:none; ' . $instance['fontTypeCombo'] . '; font-size:' . $instance['fontSizeCombo'] . 'px">';
-        
-        if ($instance['display_visitorstoday'] == 1 or $instance['display_visitorstoday'] == '1') {
-            echo '<li><b style="color:#' . $instance['display_titlecolor'] . '">Visitors today : </b><span style="color:#' . $instance['display_valuescolor'] . '">' . ahcfree_NumFormat($ahc_sum_stats['today']['visitors']) . '</span></li>';
-        }
-        if ($instance['display_pageviewtoday'] == 1 or $instance['display_pageviewtoday'] == '1') {
-            echo '<li><b style="color:#' . $instance['display_titlecolor'] . '">Page views today : </b><span style="color:#' . $instance['display_valuescolor'] . '">' . ahcfree_NumFormat($ahc_sum_stats['today']['visits']) . '</span></li>';
-        }
+			if ($instance['display_totalvisitors'] == 1 or $instance['display_totalvisitors'] == '1') {
+				echo '<li><b style="color:#' . $instance['display_titlecolor'] . '">Total visitors : </b><span style="color:#' . $instance['display_valuescolor'] . '">' . ahcfree_NumFormat($ahc_sum_stats['total']['visitors']) . '</span></li>';
+			}
 
-        if ($instance['display_totalvisitors'] == 1 or $instance['display_totalvisitors'] == '1') {
-            echo '<li><b style="color:#' . $instance['display_titlecolor'] . '">Total visitors : </b><span style="color:#' . $instance['display_valuescolor'] . '">' . ahcfree_NumFormat($ahc_sum_stats['total']['visitors']) . '</span></li>';
-        }
-
-        if ($instance['display_totalpageview'] == 1 or $instance['display_totalpageview'] == '1') {
-            echo '<li><b style="color:#' . $instance['display_titlecolor'] . '">Total page view: </b><span style="color:#' . $instance['display_valuescolor'] . '">' . ahcfree_NumFormat($ahc_sum_stats['total']['visits']) . '</span></li>';
-        }
+			if ($instance['display_totalpageview'] == 1 or $instance['display_totalpageview'] == '1') {
+				echo '<li><b style="color:#' . $instance['display_titlecolor'] . '">Total page view: </b><span style="color:#' . $instance['display_valuescolor'] . '">' . ahcfree_NumFormat($ahc_sum_stats['total']['visits']) . '</span></li>';
+			}
 
 
-        echo '</ul>';
+			echo '</ul>';
+		
+		}
         echo $args['after_widget'];
     }
 
