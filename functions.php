@@ -3442,7 +3442,7 @@ class ahcfree_vtrts_widget extends WP_Widget {
 
         $ahc_sum_stats = ahcfree_get_summary_statistics();
 
-		if(is_array($instance))
+		if(is_array($instance) && isset($instance['display_titlecolor']) && isset($instance['display_valuescolor']))
 		{
 			// This is where you run the code and display the output
 			echo '<ul style="list-style:none; ' . $instance['fontTypeCombo'] . '; font-size:' . $instance['fontSizeCombo'] . 'px">';
