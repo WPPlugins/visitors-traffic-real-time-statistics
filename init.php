@@ -13,10 +13,10 @@ define('AHCFREE_TRAFFIC_BY_TITLE_LIMIT', 20);
 
 
 require_once("WPHitsCounter.php");
-require_once("geoip".AHCFREE_DS."src".AHCFREE_DS."geoip.inc");
+
 
 register_activation_hook(AHCFREE_PLUGIN_MAIN_FILE, 'ahcfree_set_default_options');
-register_deactivation_hook(AHCFREE_PLUGIN_MAIN_FILE, 'ahcfree_unset_default_options');
+//register_deactivation_hook(AHCFREE_PLUGIN_MAIN_FILE, 'ahcfree_unset_default_options');
 
 
 class GlobalsAHC{
@@ -48,7 +48,7 @@ $set_google_map = $ahcfree_get_save_settings[0]->set_google_map;
 }else{
 
 $hits_days = 30;
-$ajax_check = 10;
+$ajax_check = 10000;
 $set_ips = '';
 $set_google_map = 'today_visitors';
 }
@@ -75,7 +75,7 @@ $admincore = '';
 	
 
 add_action('admin_menu', 'ahcfree_create_admin_menu_link');
-add_shortcode('ahcfree_show_google_map', 'ahcfree_google_map' );
+
 //[ahcfree_show_google_map map_status="online"]
 
 add_action('wp_ajax_ahcfree_get_hits_by_custom_duration','ahcfree_get_hits_by_custom_duration_callback');
